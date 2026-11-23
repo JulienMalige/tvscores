@@ -101,6 +101,17 @@ many are followed, the countries chosen, the apps hidden, the teams,
 drivers and players followed in My Teams by name, and how many (from 1.2,
 2026-11-15), and when the yes was given.
 
+**Who comes back** (Julien, 2026-11-23): an active user opened the app on 3
+different days or more in the last 14 (São Paulo days); a scores app is opened
+on match days, and three in a fortnight is a habit. The audience page reads it
+from Amplitude's Export API (`proxy/src/amplitude-people.js`), a person being
+Amplitude's user id where one was sent, else the device, with Julien left out
+("it should be important to exclude me"): the user ids in
+`~/.config/tvscores/internal-users` (mode 600, never in the repository) and
+every device that sent one. His use from before his devices sent a user id
+(build 56) stays in. The server cannot answer this: it forgets every device
+each night, by design.
+
 **One person, several devices** (Julien, 2026-11-15, from 1.2): the Apple
 ID's iCloud key-value store holds one random number for the person, and every
 device of that Apple ID that shares sends it as Amplitude's user id, so an

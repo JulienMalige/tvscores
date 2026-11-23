@@ -58,11 +58,12 @@ const top = (counts, label, n = 3) => {
 const answer = (question, value, what, source) => `<div class="answer"><span class="q">${esc(question)}</span><strong>${value}</strong><span>${esc(what)}</span><small>${esc(source)}</small></div>`;
 
 /**
- * The six questions Julien asks of the audience (2026-11-15), each answered by
+ * The questions Julien asks of the audience (2026-11-15; who comes back, 2026-11-23), each answered by
  * the source that knows it best: Apple for installs, the server for use by
  * everyone, Amplitude for the exact count of the viewers who said yes.
  */
 function answers(days, amplitude, apple = []) {
+  // `amplitude.people`: who comes back, Julien left out (`amplitude-people.js`).
   const today = days[0];
   const since = (n) => new Date(Date.parse(`${today.day}T00:00:00Z`) - (n - 1) * 864e5).toISOString().slice(0, 10);
   // The last 7 calendar days, not the last 7 days that had a file.
@@ -82,7 +83,8 @@ function answers(days, amplitude, apple = []) {
   return `<div class="answers">
   ${answer("How many installed it?", fmt(count(first, since(30))), "first downloads, last 30 days", `Apple, a day or two behind · ${fmt(count(first, since(7)))} in the last 7 days · ${fmt(count(again, since(30)))} re-downloads`)}
   ${answer("How many use it?", fmt(today.devices), "devices today", `Server, every version · ${fmt(deviceDays / counted)} a day over the last ${counted} day${counted > 1 ? "s" : ""}${amplitude ? ` · ${fmt(amplitude.days?.[today.day] ?? 0)} of today's said yes (Amplitude)` : ""}`)}
-  ${answer("How many different people this month?", amplitude ? fmt(amplitude.thisMonth ?? 0) : "–", "since the 1st, counted once each", "Amplitude, exact, only those who said yes; the server cannot tell days apart")}
+  ${answer("How many different people this month?", amplitude ? fmt(amplitude.people?.thisMonth ?? amplitude.thisMonth ?? 0) : "–", "since the 1st, counted once each", `Amplitude, exact, only those who said yes${amplitude?.people ? ", not counting you" : ""}; the server cannot tell days apart`)}
+  ${answer("How many come back?", amplitude?.people ? fmt(amplitude.people.active) : "–", "used it on 3 days or more in the last 14", amplitude?.people ? `Amplitude, only those who said yes, not counting you · ${fmt(amplitude.people.returning)} came on 2 days or more in 30` : "Amplitude, when it answers")}
   ${answer("How many really use it?", pct(engaged, deviceDays), "of the days a device came, it stayed 15 minutes or more", `Server, everyone, last 7 days · a session lasts ${session} (Amplitude)`)}
   ${answer("From where?", "", top(week.countries, regionName), `Server, last 7 days · installs: ${top(byKey(first, "territory"), regionName)} (Apple)`)}
   ${answer("On which device?", "", `installs: ${top(byKey(first, "device"), (k) => k)}`, `Apple, last 30 days · in use: ${Object.keys(kinds).length ? top(kinds, (k) => PLATFORMS[k] ?? k) : "from the next build"} (server)`)}
@@ -134,7 +136,7 @@ details > summary { cursor: pointer; font-size: 17px; font-weight: 600; margin: 
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; } th:first-child, td:first-child { text-align: left; } th { color: var(--muted); font-weight: 500; }
 </style></head><body><main>
 <h1>TV Scores audience</h1>
-<p class="muted">Six answers, each from the source that knows it best. The details are underneath.</p>
+<p class="muted">Seven answers, each from the source that knows it best. The details are underneath.</p>
 ${answers(days, amplitude, apple)}
 <details><summary>Details</summary>
 <p class="muted">The server counts every copy of the app, 1.0 included, in totals; days are UTC days. Within a day it tells devices apart by address, app build, system version, language and kind, so a VPN or a new address counts a device twice.</p>

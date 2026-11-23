@@ -199,3 +199,29 @@ test("updates are not re-downloads, and a day with no request since its end stil
   assert.equal(a.days(30)[0].day, "2026-11-16", "the page's today is today, not the last day a request came");
   assert.equal(a.days(30)[1].devices, 1);
 });
+
+test("who comes back: three days in fourteen is active, a device that later sent a user id is that person, and Julien is left out", async () => {
+  const { people, unzip } = await import("../src/amplitude-people.js");
+  const now = Date.parse("2026-11-23T12:00:00Z");
+  const at = (day, hour = 15) => `2026-11-${day} ${String(hour).padStart(2, "0")}:00:00.000000`;
+  const events = [
+    // A regular: three São Paulo days in the last fortnight.
+    ...[["12"], ["18"], ["22"]].map(([d]) => ({ device_id: "fan-tv", event_time: at(d) })),
+    // Two days only: back once, not active.
+    { device_id: "curious", event_time: at("10") }, { device_id: "curious", event_time: at("20") },
+    // 01:00 UTC is still the day before in São Paulo: one day, not two.
+    { device_id: "late", event_time: at("21", 23) }, { device_id: "late", event_time: at("22", 1) },
+    // Julien: his number, and his iPad's events from before it sent one.
+    { device_id: "julien-ipad", event_time: at("15") },
+    ...["16", "19", "21"].map((d) => ({ device_id: "julien-ipad", user_id: "julien-person", event_time: at(d) })),
+    { device_id: "julien-tv", user_id: "julien-person", event_time: at("22") },
+    // A person on two devices is one.
+    { device_id: "phone", user_id: "pair", event_time: at("14") }, { device_id: "tv", user_id: "pair", event_time: at("17") },
+    { device_id: "tv", event_time: at("20") },
+  ];
+  const all = people(events, { now });
+  assert.equal(all.people, 5, "the fan, the curious, the late, Julien, the pair");
+  const figures = people(events, { exclude: new Set(["julien-person"]), now });
+  assert.deepEqual(figures, { thisMonth: 4, active: 2, returning: 3, people: 4 }, "the fan and the pair are active; the curious comes back");
+  assert.throws(() => unzip(Buffer.from("not a zip")), /not a zip/);
+});

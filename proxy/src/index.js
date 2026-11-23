@@ -20,6 +20,7 @@ import { TvChannels } from "./broadcasts.js";
 import { Audience } from "./audience.js";
 import { createAudienceServer } from "./audience-page.js";
 import { amplitudeCredentials, amplitudeReader } from "./amplitude.js";
+import { amplitudePeople } from "./amplitude-people.js";
 import { ADMIN_ENV, appleDownloads } from "./apple-reports.js";
 
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -124,7 +125,11 @@ const credentials = amplitudeCredentials();
 process.env.ASC_ENV ??= ADMIN_ENV;
 const { asc } = await import("../../scripts/asc.mjs");
 const apple = appleDownloads({ dir: join(config.cacheDir, "audience"), asc, log });
-const audiencePage = createAudienceServer(audience, { nameOf, amplitude: credentials ? amplitudeReader(credentials) : undefined, apple });
+// Amplitude's totals, and who comes back with Julien left out (amplitude-people.js).
+const said = credentials && amplitudeReader(credentials);
+const returning = credentials && amplitudePeople(credentials);
+const amplitude = said && (async () => ({ ...(await said()), people: await returning().catch((err) => log(`amplitude people: ${err.message}`)) }));
+const audiencePage = createAudienceServer(audience, { nameOf, amplitude, apple });
 audiencePage.listen(audiencePort, "127.0.0.1", () => log(`audience page on http://127.0.0.1:${audiencePort}`));
 // A promise nobody caught is a bug to read about in the journal, not a reason for every television to lose us.
 process.on("unhandledRejection", (err) => log(`unhandled rejection: ${err?.stack || err}`));
