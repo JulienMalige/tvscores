@@ -122,8 +122,12 @@ App Privacy gained Identifiers, User ID (analytics, linked, not tracking),
 set by Julien. Submitted on 2026-11-23 on Julien's go ("let's publish"),
 with the 1.1 screenshots: review submissions tvOS
 `061042f7-0398-46be-ae76-32ff9084db0e` and iOS
-`f285f8df-80ac-4c1a-8953-a7303610c716`, both Waiting for Review. On release,
-add 65 and 66 to `STORE_BUILDS` in `proxy/src/audience-page.js`.
+`f285f8df-80ac-4c1a-8953-a7303610c716`, both Waiting for Review.
+
+**Approved and released** (2026-11-24): both versions were "Pending Developer
+Release" and released together on Julien's go ("You can release all"), with
+`POST /v1/appStoreVersionReleaseRequests`; builds 65 and 66 joined
+`STORE_BUILDS` in `proxy/src/audience-page.js` the same day.
 
 What can come back: Apple's reasons for a rejection arrive in App Store
 Connect (App Review) and by email to the account holder. A version under
