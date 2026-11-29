@@ -23,8 +23,7 @@ struct SplitMenu: View {
     /// Home's and My Teams' day, on their strip.
     @State private var day: Day = LaunchRequest.initialDay().onStrip
     /// The day a competition was opened on from the front page, so
-    /// Yesterday's La Liga header opens Yesterday's La Liga; a later day of
-    /// the strip opens its Upcoming, the whole week.
+    /// Yesterday's La Liga header opens Yesterday's La Liga.
     @State private var leagueDays: [String: Day] = [:]
     /// The game or race whose page is up, over the page it was opened from.
     @State private var game: Event?
@@ -57,7 +56,7 @@ struct SplitMenu: View {
         .onChange(of: selection) { _, new in
             opened = []
             if case .league(let key) = new {
-                Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch, from: "menu")
+                Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay().onStrip, from: "menu")
             }
         }
     }
@@ -150,7 +149,7 @@ struct SplitMenu: View {
             MyTeamsScreen(store: store, day: $day, chooseTeams: { choosingTeams = true })
         case .league(let key):
             if let league = league(key) {
-                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch)
+                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay().onStrip)
                     // Made afresh for a day picked on the front page.
                     .id("\(key)|\(leagueDays[key].map { "\($0)" } ?? "")")
             }
@@ -168,10 +167,9 @@ struct SplitMenu: View {
     private func open(_ ref: LeagueRef) {
         let key = MenuItem.key(ref)
         guard league(key) != nil, LeagueChoice.shared.isShown(key) else { return }
-        // A day of the strip is in a competition's Upcoming.
-        leagueDays[key] = day.onSwitch
+        leagueDays[key] = day
         opened.append(.league(key))
-        Analytics.shared.competitionOpened(key, day: day.onSwitch, from: "home")
+        Analytics.shared.competitionOpened(key, day: day, from: "home")
     }
 
     /// `-TVScoresLeague f1` opens that competition, `-TVScoresGame final`

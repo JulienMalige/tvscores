@@ -31,7 +31,7 @@ struct MyTeamsScreen: View {
             // team's choose teams button").
             .focusSection()
             #endif
-            BoardCard(day: $day, days: Day.strip, now: store.board?.generatedAt ?? .now) { content }
+            BoardCard(day: $day, now: store.board?.generatedAt ?? .now) { content }
         }
         .usagePage(.myTeams(day))
         .onChange(of: day) { _, picked in Analytics.shared.track(.dayPicked(picked, on: "my teams")) }

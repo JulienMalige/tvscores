@@ -40,11 +40,10 @@ struct ModelTests {
 
     @Test("a day's name survives a launch argument and a usage event")
     func dayNames() {
-        for day in Day.strip + Day.switchDays { #expect(Day(rawValue: day.rawValue) == day) }
+        for day in Day.strip + [.upcoming] { #expect(Day(rawValue: day.rawValue) == day) }
         #expect(Day.ahead(3).rawValue == "today+3")
         #expect(Day(rawValue: "today+8") == nil, "past the week the proxy looks ahead")
         #expect(Day.upcoming.onStrip == .ahead(1))
-        #expect(Day.ahead(5).onSwitch == .upcoming)
     }
 
     @Test("a state the proxy has not taught us reads as other, never as a crash")

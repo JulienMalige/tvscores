@@ -40,10 +40,10 @@ struct Scoreboard: Decodable, Equatable {
     var isStale: Bool { stale.values.contains(true) }
 }
 
-/// A day of games. Home and My Teams pick one from a strip of days,
+/// A day of games, picked from the strip on every page with games:
 /// yesterday, today and each of the next seven (Julien, 2026-11-29, from
-/// Flashscore's); a competition's page keeps Yesterday, Today and Upcoming,
-/// the coming week in one list.
+/// Flashscore's, then "the same bar on all pages"). Upcoming is the proxy's
+/// bucket of the coming week, which the days ahead are cut from.
 enum Day: Hashable, Identifiable {
     case yesterday, today, upcoming
     /// One day of the coming week: 1 is tomorrow.
@@ -51,8 +51,6 @@ enum Day: Hashable, Identifiable {
 
     /// The proxy's three buckets, every game once.
     static let allCases: [Day] = [.yesterday, .today, .upcoming]
-    /// A competition's switch.
-    static let switchDays: [Day] = allCases
     /// Home's and My Teams' strip: as far ahead as the proxy's Upcoming
     /// looks (`upcomingDays` in proxy/src/config.js).
     static let strip: [Day] = [.yesterday, .today] + (1...7).map(Day.ahead)
@@ -84,8 +82,6 @@ enum Day: Hashable, Identifiable {
 
     /// The same day on the strip: Upcoming starts tomorrow.
     var onStrip: Day { self == .upcoming ? .ahead(1) : self }
-    /// The same day on a competition's switch: a day ahead is in Upcoming.
-    var onSwitch: Day { if case .ahead = self { .upcoming } else { self } }
 }
 
 struct LeagueGroup: Decodable, Identifiable, Equatable {

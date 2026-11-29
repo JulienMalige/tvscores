@@ -8,9 +8,10 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 - Top-level tabs by time: **Yesterday · Today · Upcoming**. Today is default.
   Since 2026-11-29 (Julien, from Flashscore's), Home and My Teams pick their day
   from a strip instead: yesterday, today and each of the next seven days (the
-  proxy's `upcomingDays`), weekday over date, sliding sideways on a phone. A
-  competition's page keeps the three tabs, and a header opened from a day of the
-  strip opens that competition's Upcoming, its whole week.
+  proxy's `upcomingDays`), weekday over date, sliding sideways on a phone. The strip
+  is on every page with games, competitions included (Julien, the same day:
+  "the same bar on all pages"); a header opens its competition on the day it
+  was under.
 - Content grouped by league, each group headed by the league name (selectable,
   leads to the league screen).
 - The order of leagues follows the user's own list (Apple: "My Teams" then

@@ -19,7 +19,7 @@ struct HomeScreen: View {
     var body: some View {
         BoardPage {
             header
-            BoardCard(day: $day, days: Day.strip, now: store.board?.generatedAt ?? .now) { content }
+            BoardCard(day: $day, now: store.board?.generatedAt ?? .now) { content }
         }
         .usagePage(.home(day))
         .onChange(of: day) { _, picked in Analytics.shared.track(.dayPicked(picked, on: "home")) }

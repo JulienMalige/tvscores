@@ -11,7 +11,7 @@ struct CompetitionSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.sectionGap / 2) {
-            BoardCard(day: $day) { games }
+            BoardCard(day: $day, now: store.board?.generatedAt ?? .now) { games }
             StandingsSection(ref: ref, store: store, carded: true)
         }
         .onChange(of: day) { _, picked in Analytics.shared.track(.dayPicked(picked, on: MenuItem.key(ref))) }
@@ -25,13 +25,6 @@ struct CompetitionSection: View {
                 OffseasonSection(next: next, season: season)
             } else {
                 EmptyDay(day: day)
-            }
-        } else if day == .upcoming {
-            let days = LeagueGroup.byDay(groups, now: store.board?.generatedAt ?? .now)
-            ForEach(days, id: \.day) { entry in
-                DaySection(day: entry.day, groups: entry.groups, ruled: entry.day != days.first?.day) { group in
-                    LeagueSection(group: group, day: day, now: store.board?.generatedAt ?? .now, showHeader: false, onPage: true)
-                }
             }
         } else {
             ForEach(groups) { group in

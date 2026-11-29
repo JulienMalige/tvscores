@@ -5,8 +5,8 @@ import SwiftUI
 /// the games. The heading of a page stays above it, on the page.
 struct BoardCard<Content: View>: View {
     @Binding var day: Day
-    /// The days to choose from: a competition's three, or Home's strip.
-    var days: [Day] = Day.switchDays
+    /// The days to choose from.
+    var days: [Day] = Day.strip
     /// What "today" is for the strip's dates: the board's clock.
     var now: Date = .now
     @ViewBuilder var content: () -> Content
