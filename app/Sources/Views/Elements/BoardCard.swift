@@ -5,6 +5,10 @@ import SwiftUI
 /// the games. The heading of a page stays above it, on the page.
 struct BoardCard<Content: View>: View {
     @Binding var day: Day
+    /// The days to choose from: a competition's three, or Home's strip.
+    var days: [Day] = Day.switchDays
+    /// What "today" is for the strip's dates: the board's clock.
+    var now: Date = .now
     @ViewBuilder var content: () -> Content
     /// The games can take focus. Not until the day switch has it: with the
     /// switch centred, tvOS put first focus on the first game, and the page
@@ -20,12 +24,14 @@ struct BoardCard<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DayTabs(selected: $day) { open = true }
+            DayTabs(selected: $day, days: days, now: now) { open = true }
                 .padding(.vertical, Metrics.cardInsetV / 2)
             Divider().overlay(Color.white.opacity(0.15))
                 .padding(.horizontal, .tv(20))
             content()
                 .disabled(!open)
+                // A day of the strip is named above: its games show their time alone.
+                .environment(\.underDayHeading, day.isAhead)
                 // Room for a lit row, which grows 2%, inside the rounded edge.
                 .padding(.horizontal, .tv(16))
                 .padding(.vertical, Metrics.cardInsetV)

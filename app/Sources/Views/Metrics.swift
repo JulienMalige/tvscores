@@ -158,6 +158,8 @@ enum Metrics {
     static let pillInsetV: CGFloat = .tv(10)
     static let pillInsetH: CGFloat = .tv(26)
     static let pillGap: CGFloat = .tv(12)
+    /// The day strip's pills, narrower: nine fit across a television's card.
+    static let stripPillInsetH: CGFloat = .tv(18)
     /// The menu, measured off tvOS's own sidebar in the build 19 screenshots:
     /// its width and distance from the screen's edge, a row's inset and the
     /// space between rows, the icon, and the type, a little under body.

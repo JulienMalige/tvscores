@@ -19,20 +19,73 @@ struct Scoreboard: Decodable, Equatable {
         let upcoming: [LeagueGroup]
     }
 
-    func groups(for day: Day) -> [LeagueGroup] {
+    func groups(for day: Day, calendar: Calendar = .current) -> [LeagueGroup] {
         switch day {
         case .yesterday: days.yesterday
         case .today: days.today
         case .upcoming: days.upcoming
+        case .ahead(let n):
+            // One day of Upcoming, by the viewer's calendar from the board's
+            // own clock: a game on it, or a race weekend with a session on it.
+            guard let date = calendar.date(byAdding: .day, value: n, to: calendar.startOfDay(for: generatedAt)) else { return [] }
+            return days.upcoming.compactMap { group in
+                let events = group.events.filter { event in
+                    ([event.start] + (event.sessions ?? []).map(\.start)).contains { calendar.isDate($0, inSameDayAs: date) }
+                }
+                return events.isEmpty ? nil : group.with(events: events)
+            }
         }
     }
 
     var isStale: Bool { stale.values.contains(true) }
 }
 
-enum Day: String, CaseIterable, Identifiable {
+/// A day of games. Home and My Teams pick one from a strip of days,
+/// yesterday, today and each of the next seven (Julien, 2026-11-29, from
+/// Flashscore's); a competition's page keeps Yesterday, Today and Upcoming,
+/// the coming week in one list.
+enum Day: Hashable, Identifiable {
     case yesterday, today, upcoming
+    /// One day of the coming week: 1 is tomorrow.
+    case ahead(Int)
+
+    /// The proxy's three buckets, every game once.
+    static let allCases: [Day] = [.yesterday, .today, .upcoming]
+    /// A competition's switch.
+    static let switchDays: [Day] = allCases
+    /// Home's and My Teams' strip: as far ahead as the proxy's Upcoming
+    /// looks (`upcomingDays` in proxy/src/config.js).
+    static let strip: [Day] = [.yesterday, .today] + (1...7).map(Day.ahead)
+
     var id: String { rawValue }
+
+    /// For the launch arguments and usage events: "today+3" for a day ahead.
+    var rawValue: String {
+        switch self {
+        case .yesterday: "yesterday"
+        case .today: "today"
+        case .upcoming: "upcoming"
+        case .ahead(let n): "today+\(n)"
+        }
+    }
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "yesterday": self = .yesterday
+        case "today": self = .today
+        case "upcoming": self = .upcoming
+        default:
+            guard rawValue.hasPrefix("today+"), let n = Int(rawValue.dropFirst(6)), (1...7).contains(n) else { return nil }
+            self = .ahead(n)
+        }
+    }
+
+    var isAhead: Bool { if case .ahead = self { true } else { false } }
+
+    /// The same day on the strip: Upcoming starts tomorrow.
+    var onStrip: Day { self == .upcoming ? .ahead(1) : self }
+    /// The same day on a competition's switch: a day ahead is in Upcoming.
+    var onSwitch: Day { if case .ahead = self { .upcoming } else { self } }
 }
 
 struct LeagueGroup: Decodable, Identifiable, Equatable {

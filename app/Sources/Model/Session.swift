@@ -36,13 +36,16 @@ extension Event {
         case .upcoming:
             let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
             return sessions.filter { $0.start >= tomorrow }
+        case .ahead(let n):
+            guard let date = calendar.date(byAdding: .day, value: n, to: calendar.startOfDay(for: now)) else { return [] }
+            return sessions.filter { calendar.isDate($0.start, inSameDayAs: date) }
         }
     }
 
     /// The latest qualifying or sprint classified on a day bucket, which a
     /// row shows in place of the race's podium on that day.
     func latestSessionResult(on day: Day, now: Date = .now, calendar: Calendar = .current) -> SessionResult? {
-        guard day != .upcoming else { return nil }
+        guard day == .today || day == .yesterday else { return nil }
         let reference = day == .today ? now : (calendar.date(byAdding: .day, value: -1, to: now) ?? now)
         return (sessionResults ?? [])
             .filter { !$0.results.isEmpty && calendar.isDate($0.start, inSameDayAs: reference) }

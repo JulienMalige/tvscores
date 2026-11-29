@@ -11,25 +11,25 @@ final class HomeScreenFlow: FlowCase {
         XCTAssertTrue(app.staticTexts["TV Scores"].exists)
     }
 
-    func testYesterdayAndUpcomingShowDifferentContent() {
+    func testYesterdayAndTomorrowShowDifferentContent() {
         let app = Flow.launch(tab: "yesterday")
         Flow.day(app, "yesterday").appears()
-        // Yesterday's Libertadores had two matches; upcoming has none of these ids.
+        // Yesterday's Libertadores had two matches; tomorrow has none of these ids.
         let yesterday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'match.'")).firstMatch
         yesterday.appears()
         let seenYesterday = yesterday.identifier
 
-        // Move focus along the switch to Upcoming and click it: passing over
+        // Move focus along the strip to Tomorrow and click it: passing over
         // a pill changes nothing. The list below is lazy, so a header far
         // down does not exist yet; the first match does.
-        XCTAssertTrue(Flow.walk(.right, until: Flow.day(app, "upcoming")), "the remote reaches the Upcoming pill")
+        XCTAssertTrue(Flow.walk(.right, until: Flow.day(app, "tomorrow")), "the remote reaches Tomorrow on the strip")
         XCTAssertTrue(app.buttons[seenYesterday].exists, "nothing changed on the way there")
         Flow.remote.press(.select)
         sleep(1)
-        XCTAssertTrue(Flow.day(app, "upcoming").hasFocus, "the pill just picked keeps focus while its list is swapped in")
+        XCTAssertTrue(Flow.day(app, "tomorrow").hasFocus, "the pill just picked keeps focus while its list is swapped in")
         let changed = NSPredicate(format: "identifier BEGINSWITH 'match.' AND identifier != %@", seenYesterday)
-        XCTAssertTrue(app.buttons.matching(changed).firstMatch.waitForExistence(timeout: 8), "Upcoming shows different matches")
-        XCTAssertFalse(app.buttons[seenYesterday].exists, "yesterday's match is gone from Upcoming")
+        XCTAssertTrue(app.buttons.matching(changed).firstMatch.waitForExistence(timeout: 8), "Tomorrow shows different matches")
+        XCTAssertFalse(app.buttons[seenYesterday].exists, "yesterday's match is gone from Tomorrow")
     }
 
     func testALiveMatchShowsItsClockNotAKickoffTime() {

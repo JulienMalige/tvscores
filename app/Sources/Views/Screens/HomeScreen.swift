@@ -19,7 +19,7 @@ struct HomeScreen: View {
     var body: some View {
         BoardPage {
             header
-            BoardCard(day: $day) { content }
+            BoardCard(day: $day, days: Day.strip, now: store.board?.generatedAt ?? .now) { content }
         }
         .usagePage(.home(day))
         .onChange(of: day) { _, picked in Analytics.shared.track(.dayPicked(picked, on: "home")) }
@@ -104,17 +104,9 @@ struct HomeScreen: View {
                     if !followed.isEmpty {
                         FollowedSection(games: followed, day: day, now: board.generatedAt, openMyTeams: openMyTeams)
                     }
-                    if day == .upcoming {
-                        let days = LeagueGroup.byDay(groups, now: board.generatedAt)
-                        ForEach(days, id: \.day) { entry in
-                            DaySection(day: entry.day, groups: entry.groups, ruled: entry.day != days.first?.day) { group in
-                                LeagueSection(group: group, day: day, now: board.generatedAt, openLeague: openLeague)
-                            }
-                        }
-                    } else {
-                        ForEach(groups) { group in
-                            LeagueSection(group: group, day: day, now: board.generatedAt, openLeague: openLeague)
-                        }
+                    // One day at a time, from the strip: no date headings.
+                    ForEach(groups) { group in
+                        LeagueSection(group: group, day: day, now: board.generatedAt, openLeague: openLeague)
                     }
                 }
                 .padding(.top, .tv(4))

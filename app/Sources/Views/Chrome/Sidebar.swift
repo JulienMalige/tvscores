@@ -27,7 +27,8 @@ struct Sidebar: View {
     }
     /// `-TVScoresMyTeams` starts on My Teams (CI screenshots).
     @State private var selection = LaunchRequest.argument("-TVScoresMyTeams") != nil ? MenuItem.myTeams : .home
-    @State private var day: Day = LaunchRequest.initialDay()
+    /// Home's and My Teams' day, on their strip.
+    @State private var day: Day = LaunchRequest.initialDay().onStrip
     /// The day a competition's page was opened on from the front page, so
     /// Yesterday's La Liga header opens Yesterday's La Liga.
     @State private var leagueDays: [String: Day] = [:]
@@ -216,9 +217,10 @@ struct Sidebar: View {
     private func open(_ ref: LeagueRef) {
         let key = MenuItem.key(ref)
         guard store.leagues.contains(where: { MenuItem.key($0) == key }), LeagueChoice.shared.isShown(key) else { return }
-        leagueDays[key] = day
+        // A day of the strip is in a competition's Upcoming.
+        leagueDays[key] = day.onSwitch
         selection = .league(key)
-        Analytics.shared.competitionOpened(key, day: day, from: "home")
+        Analytics.shared.competitionOpened(key, day: day.onSwitch, from: "home")
     }
 
     /// `-TVScoresLeague f1` opens that competition (CI screenshots).

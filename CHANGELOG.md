@@ -7,6 +7,9 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+- On Home and My Teams, a strip of days replaces Yesterday, Today and Upcoming:
+  yesterday, today and each of the next seven days, by name and date. On the iPhone it
+  slides sideways. A competition's page keeps Yesterday, Today and Upcoming.
 
 ## 1.2 builds 63 (Apple TV) and 64 (iPhone and iPad) — 17 November 2026
 - Your choices in Settings follow you through iCloud, as your teams do: the competitions

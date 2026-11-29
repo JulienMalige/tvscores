@@ -13,6 +13,7 @@ struct EmptyDay: View {
         case .yesterday: title = Text("empty.yesterday")
         case .today: title = Text("empty.today")
         case .upcoming: title = Text("empty.upcoming")
+        case .ahead: title = Text("empty.ahead")
         }
     }
 

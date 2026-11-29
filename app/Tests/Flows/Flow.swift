@@ -36,9 +36,12 @@ enum Flow {
 
     static var remote: XCUIRemote { .shared }
 
-    /// A pill of the day switch, by the day it shows, found by its English label.
+    /// A pill of the day switch, by the day it shows, found by its English
+    /// label. On Home's strip Upcoming is Tomorrow, the first day of it.
     static func day(_ app: XCUIApplication, _ day: String) -> XCUIElement {
-        app.buttons[day.prefix(1).uppercased() + day.dropFirst()].firstMatch
+        let name = day.prefix(1).uppercased() + day.dropFirst()
+        let names = day == "upcoming" ? [name, "Tomorrow"] : [name]
+        return app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
     }
 
     /// A row of a Settings list, by its button: the list's cell takes the

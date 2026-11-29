@@ -20,7 +20,8 @@ struct SplitMenu: View {
     @State private var column = NavigationSplitViewColumn.detail
     /// Competitions opened from the front page, over it.
     @State private var opened: [MenuItem] = []
-    @State private var day: Day = LaunchRequest.initialDay()
+    /// Home's and My Teams' day, on their strip.
+    @State private var day: Day = LaunchRequest.initialDay().onStrip
     /// The day a competition was opened on from the front page, so
     /// Yesterday's La Liga header opens Yesterday's La Liga.
     @State private var leagueDays: [String: Day] = [:]
@@ -166,9 +167,10 @@ struct SplitMenu: View {
     private func open(_ ref: LeagueRef) {
         let key = MenuItem.key(ref)
         guard league(key) != nil, LeagueChoice.shared.isShown(key) else { return }
-        leagueDays[key] = day
+        // A day of the strip is in a competition's Upcoming.
+        leagueDays[key] = day.onSwitch
         opened.append(.league(key))
-        Analytics.shared.competitionOpened(key, day: day, from: "home")
+        Analytics.shared.competitionOpened(key, day: day.onSwitch, from: "home")
     }
 
     /// `-TVScoresLeague f1` opens that competition, `-TVScoresGame final`
