@@ -7,6 +7,8 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+
+## 1.3 build 67 — 29 November 2026
 - On Home and My Teams, a strip of days replaces Yesterday, Today and Upcoming:
   yesterday, today and each of the next seven days, by name and date. On the iPhone it
   slides sideways. A competition's page keeps Yesterday, Today and Upcoming.
