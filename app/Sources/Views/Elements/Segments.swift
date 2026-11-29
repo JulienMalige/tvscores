@@ -37,22 +37,25 @@ struct Segments<Value: Hashable>: View {
     @FocusState private var focused: Int?
     @Environment(\.menuIsOpen) private var menuIsOpen
     @State private var claimed = false
+    /// The strip's own width, measured.
+    @State private var stripWidth: CGFloat = 0
 
     var body: some View {
         if scrolls {
-            ViewThatFits(in: .horizontal) {
-                HStack { Spacer(); pills; Spacer() }
-                ScrollViewReader { reader in
-                    ScrollView(.horizontal) {
-                        // Room inside the clip for a lit pill, which grows.
-                        pills.padding(.horizontal, Metrics.pillGap).padding(.vertical, Metrics.pillGap / 2)
-                    }
-                    .scrollIndicators(.hidden)
-                    .onAppear { if let chosen { reader.scrollTo(chosen, anchor: .center) } }
-                    .onChange(of: selection) { _, _ in
-                        guard let chosen else { return }
-                        withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(chosen, anchor: .center) }
-                    }
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) {
+                    // Room inside the clip for a lit pill, which grows; at
+                    // least the strip's width, so pills that fit are centred.
+                    pills.padding(.horizontal, Metrics.pillGap).padding(.vertical, Metrics.pillGap / 2)
+                        .frame(minWidth: stripWidth)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { stripWidth = $0 }
+                .onAppear { if let chosen { reader.scrollTo(chosen, anchor: .center) } }
+                .onChange(of: selection) { _, _ in
+                    guard let chosen else { return }
+                    withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(chosen, anchor: .center) }
                 }
             }
         } else {

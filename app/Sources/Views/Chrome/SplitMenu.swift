@@ -23,7 +23,8 @@ struct SplitMenu: View {
     /// Home's and My Teams' day, on their strip.
     @State private var day: Day = LaunchRequest.initialDay().onStrip
     /// The day a competition was opened on from the front page, so
-    /// Yesterday's La Liga header opens Yesterday's La Liga.
+    /// Yesterday's La Liga header opens Yesterday's La Liga; a later day of
+    /// the strip opens its Upcoming, the whole week.
     @State private var leagueDays: [String: Day] = [:]
     /// The game or race whose page is up, over the page it was opened from.
     @State private var game: Event?
@@ -56,7 +57,7 @@ struct SplitMenu: View {
         .onChange(of: selection) { _, new in
             opened = []
             if case .league(let key) = new {
-                Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay(), from: "menu")
+                Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch, from: "menu")
             }
         }
     }
@@ -149,7 +150,7 @@ struct SplitMenu: View {
             MyTeamsScreen(store: store, day: $day, chooseTeams: { choosingTeams = true })
         case .league(let key):
             if let league = league(key) {
-                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay())
+                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch)
                     // Made afresh for a day picked on the front page.
                     .id("\(key)|\(leagueDays[key].map { "\($0)" } ?? "")")
             }

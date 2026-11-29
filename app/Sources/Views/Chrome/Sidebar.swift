@@ -30,7 +30,8 @@ struct Sidebar: View {
     /// Home's and My Teams' day, on their strip.
     @State private var day: Day = LaunchRequest.initialDay().onStrip
     /// The day a competition's page was opened on from the front page, so
-    /// Yesterday's La Liga header opens Yesterday's La Liga.
+    /// Yesterday's La Liga header opens Yesterday's La Liga; a later day of
+    /// the strip opens its Upcoming, the whole week.
     @State private var leagueDays: [String: Day] = [:]
     /// The game or race whose page is up, over whatever page it was opened from.
     @State private var game: Event?
@@ -160,7 +161,7 @@ struct Sidebar: View {
             MyTeamsScreen(store: store, day: $day, chooseTeams: { choosingTeams = true })
         case .league(let key):
             if let league = store.leagues.first(where: { MenuItem.key($0) == key }) {
-                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay())
+                CompetitionScreen(ref: LeagueRef(league), store: store, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch)
                 // Made afresh for a day picked on the front page.
                 .id("\(key)|\(leagueDays[key].map { "\($0)" } ?? "")")
             }
@@ -206,7 +207,7 @@ struct Sidebar: View {
         }
         // A new page only: picking the one shown just shuts the menu.
         if case .league(let key) = item, item != selection {
-            Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay(), from: "menu")
+            Analytics.shared.competitionOpened(key, day: leagueDays[key] ?? LaunchRequest.initialDay().onSwitch, from: "menu")
         }
         selection = item
         shut()

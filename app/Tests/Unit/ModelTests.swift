@@ -30,7 +30,8 @@ struct ModelTests {
         let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: board.generatedAt)))
         let first = board.groups(for: .ahead(1), calendar: calendar).flatMap(\.events)
         #expect(!first.isEmpty, "the sample has games tomorrow")
-        #expect(first.allSatisfy { calendar.isDate($0.start, inSameDayAs: tomorrow) || !($0.sessions ?? []).isEmpty })
+        #expect(first.allSatisfy { e in ([e.start] + (e.sessions ?? []).map(\.start)).contains { calendar.isDate($0, inSameDayAs: tomorrow) } },
+                "a game, or a weekend with a session, on tomorrow itself")
         let matches = { (day: Day) in Set(board.groups(for: day, calendar: calendar).flatMap(\.events).filter { $0.kind == .match }.map(\.id)) }
         let split = (1...7).map { matches(.ahead($0)) }
         #expect(split.reduce(Set()) { $0.union($1) } == matches(.upcoming), "the seven days hold Upcoming's matches")
