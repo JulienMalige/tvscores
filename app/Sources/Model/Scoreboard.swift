@@ -21,9 +21,9 @@ struct Scoreboard: Decodable, Equatable {
 
     func groups(for day: Day, calendar: Calendar = .current) -> [LeagueGroup] {
         switch day {
-        case .yesterday: days.yesterday
-        case .today: days.today
-        case .upcoming: days.upcoming
+        case .yesterday: return days.yesterday
+        case .today: return days.today
+        case .upcoming: return days.upcoming
         case .ahead(let n):
             // One day of Upcoming, by the viewer's calendar from the board's
             // own clock: a game on it, or a race weekend with a session on it.
