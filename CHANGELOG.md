@@ -8,7 +8,7 @@ notes when a version ships.
 
 ## Unreleased
 
-## 1.3 build 67 — 29 November 2026
+## 1.3 builds 67 (Apple TV) and 68 (iPhone and iPad) — 29 November 2026
 - On Home and My Teams, a strip of days replaces Yesterday, Today and Upcoming:
   yesterday, today and each of the next seven days, by name and date. On the iPhone it
   slides sideways. A competition's page keeps Yesterday, Today and Upcoming.
