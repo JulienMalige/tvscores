@@ -92,5 +92,10 @@ struct FollowPrompt: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Metrics.cardInsetV * 1.5)
+        #if os(tvOS)
+        // The card's width for focus: a press down from any day of the strip
+        // reaches the button, not only from the day above it (CI, the strip).
+        .focusSection()
+        #endif
     }
 }
