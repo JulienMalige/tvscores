@@ -9,6 +9,8 @@ notes when a version ships.
 ## Unreleased
 - The strip of days is on every competition's page too, as on Home and My Teams: a
   competition's header opens its page on the day it was under.
+- A competition about to start its season says so on the days before it only, and points
+  to the strip for its games; an empty day after the start just says there are no events.
 
 ## 1.3 builds 67 (Apple TV) and 68 (iPhone and iPad) — 29 November 2026
 - On Home and My Teams, a strip of days replaces Yesterday, Today and Upcoming:

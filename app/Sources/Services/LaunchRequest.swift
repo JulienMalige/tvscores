@@ -22,6 +22,16 @@ enum LaunchRequest {
         return day
     }
 
+    /// The day a competition opened by `-TVScoresLeague` starts on:
+    /// `-TVScoresTab upcoming` there means its first day with games, so the
+    /// store's screenshot shows games above its table, not an empty day.
+    static func leagueDay(for league: LeagueSummary, in board: Scoreboard?) -> Day {
+        let day = initialDay()
+        guard day == .upcoming, let board else { return day.onStrip }
+        let ref = LeagueRef(league)
+        return board.firstDay(where: { ref.matches($0) }) ?? day.onStrip
+    }
+
     /// `-TVScoresLeague f1` or `4430`: the competition of that sport or id.
     static func league(in leagues: [LeagueSummary]) -> LeagueSummary? {
         guard let wanted = argument("-TVScoresLeague") else { return nil }

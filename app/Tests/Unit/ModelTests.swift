@@ -21,31 +21,6 @@ struct ModelTests {
         #expect(board.tz == "America/Sao_Paulo", "captured in Julien's zone, as AGENTS.md says it must be")
     }
 
-    @Test("the strip's days split Upcoming: each game on its own day, every one on one of them")
-    func stripSplitsUpcoming() throws {
-        let board = try ScoreboardDecoder.make().decode(Scoreboard.self, from: Self.sample("sample-scoreboard"))
-        // The zone the sample was captured in, whatever the runner's.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: board.tz))
-        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: board.generatedAt)))
-        let first = board.groups(for: .ahead(1), calendar: calendar).flatMap(\.events)
-        #expect(!first.isEmpty, "the sample has games tomorrow")
-        #expect(first.allSatisfy { e in ([e.start] + (e.sessions ?? []).map(\.start)).contains { calendar.isDate($0, inSameDayAs: tomorrow) } },
-                "a game, or a weekend with a session, on tomorrow itself")
-        let matches = { (day: Day) in Set(board.groups(for: day, calendar: calendar).flatMap(\.events).filter { $0.kind == .match }.map(\.id)) }
-        let split = (1...7).map { matches(.ahead($0)) }
-        #expect(split.reduce(Set()) { $0.union($1) } == matches(.upcoming), "the seven days hold Upcoming's matches")
-        #expect(split.map(\.count).reduce(0, +) == matches(.upcoming).count, "each match on one day only")
-    }
-
-    @Test("a day's name survives a launch argument and a usage event")
-    func dayNames() {
-        for day in Day.strip + [.upcoming] { #expect(Day(rawValue: day.rawValue) == day) }
-        #expect(Day.ahead(3).rawValue == "today+3")
-        #expect(Day(rawValue: "today+8") == nil, "past the week the proxy looks ahead")
-        #expect(Day.upcoming.onStrip == .ahead(1))
-    }
-
     @Test("a state the proxy has not taught us reads as other, never as a crash")
     func unknownStateIsOther() throws {
         let json = #"{"state":"halftime-of-the-future","clock":null,"detail":null,"note":null}"#

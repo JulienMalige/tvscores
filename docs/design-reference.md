@@ -5,9 +5,9 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 
 ## Structure
 
-- Top-level tabs by time: **Yesterday · Today · Upcoming**. Today is default.
-  Since 2026-11-29 (Julien, from Flashscore's), Home and My Teams pick their day
-  from a strip instead: yesterday, today and each of the next seven days (the
+- Apple Sports has three tabs by time, Yesterday · Today · Upcoming; we had them
+  until 2026-11-29. Since then (Julien, from Flashscore's) every page picks its day
+  from a strip, today by default: yesterday, today and each of the next seven days (the
   proxy's `upcomingDays`), weekday over date, sliding sideways on a phone. The strip
   is on every page with games, competitions included (Julien, the same day:
   "the same bar on all pages"); a header opens its competition on the day it

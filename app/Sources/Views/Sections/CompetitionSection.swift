@@ -21,7 +21,9 @@ struct CompetitionSection: View {
     private var games: some View {
         let groups = (store.board?.groups(for: day) ?? []).filter { ref.matches($0) }
         if groups.isEmpty {
-            if let next = ref.next, next.start > .now, let season = OffseasonSection.season(of: next, league: ref.name) {
+            // Up to the season's first day: an empty day after it is just empty.
+            if let next = ref.next, next.start > .now, onOrBefore(next.start),
+               let season = OffseasonSection.season(of: next, league: ref.name) {
                 OffseasonSection(next: next, season: season)
             } else {
                 EmptyDay(day: day)
@@ -31,5 +33,10 @@ struct CompetitionSection: View {
                 LeagueSection(group: group, day: day, now: store.board?.generatedAt ?? .now, showHeader: false, onPage: true)
             }
         }
+    }
+
+    private func onOrBefore(_ start: Date) -> Bool {
+        guard let date = store.board?.date(of: day) else { return true }
+        return date <= Calendar.current.startOfDay(for: start)
     }
 }

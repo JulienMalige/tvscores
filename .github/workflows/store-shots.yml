@@ -89,7 +89,7 @@ jobs:
             shot 3-game -TVScoresTab today -TVScoresGame "$final"
             # The weekend with a result if the board still holds it, else the next.
             shot 4-race -TVScoresTab today -TVScoresRace "f1|f1:next"
-            # Its games to come above its table, rather than an empty today.
+            # Its first day with games above its table, rather than an empty day.
             shot 5-league -TVScoresTab upcoming -TVScoresLeague "$league"
             shot 6-menu -TVScoresTab today -TVScoresMenuOpen
           done

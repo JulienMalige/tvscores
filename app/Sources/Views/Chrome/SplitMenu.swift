@@ -175,7 +175,10 @@ struct SplitMenu: View {
     /// `-TVScoresLeague f1` opens that competition, `-TVScoresGame final`
     /// the first game in that state (CI screenshots).
     private func openRequested() {
-        if let hit = LaunchRequest.league(in: store.leagues) { selection = .league(MenuItem.key(hit)) }
+        if let hit = LaunchRequest.league(in: store.leagues) {
+            leagueDays[MenuItem.key(hit)] = LaunchRequest.leagueDay(for: hit, in: store.board)
+            selection = .league(MenuItem.key(hit))
+        }
         if let wanted = LaunchRequest.argument("-TVScoresGame"), let board = store.board {
             game = LaunchRequest.game(wanted, in: board)
         }

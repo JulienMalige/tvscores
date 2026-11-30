@@ -1313,25 +1313,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the schedule in Upcoming."
+            "value": "Its games are on the days above."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le programme est dans À venir."
+            "value": "Ses matchs sont sur les jours au-dessus."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veja a programação em Próximos."
+            "value": "Os jogos estão nos dias acima."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consulta el calendario en Próximos."
+            "value": "Sus partidos están en los días de arriba."
           }
         }
       }

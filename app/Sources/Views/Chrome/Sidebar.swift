@@ -225,6 +225,7 @@ struct Sidebar: View {
     /// `-TVScoresLeague f1` opens that competition (CI screenshots).
     private func openRequestedLeague() {
         guard let hit = LaunchRequest.league(in: store.leagues) else { return }
+        leagueDays[MenuItem.key(hit)] = LaunchRequest.leagueDay(for: hit, in: store.board)
         selection = .league(MenuItem.key(hit))
     }
 

@@ -2,16 +2,16 @@ import SwiftUI
 
 /// A competition whose new season has not begun, in the board card's place
 /// for an empty day, as Apple Sports words it: "2026–2027 Season Starts
-/// Saturday", and "Check the schedule in Upcoming." once the first games
-/// are there. A break inside a season — the Champions League between
+/// Saturday", and "Its games are on the days above." once the first games
+/// are on the strip. A break inside a season — the Champions League between
 /// rounds — gets the plain empty day instead; Apple says nothing there of
 /// when it is back (Julien, 2026-09-28).
 struct OffseasonSection: View {
     let next: NextGame
     let season: String
 
-    /// Within the Upcoming list's reach: its games are there to look at.
-    private static let upcomingReach: TimeInterval = 7 * 86400
+    /// Within the strip's reach: its games are there to look at.
+    private static let stripReach: TimeInterval = 7 * 86400
 
     /// The words for the season to come, for any sport, or nil for a break
     /// inside a season. The proxy says which, from the season its games
@@ -28,7 +28,7 @@ struct OffseasonSection: View {
         }
     }
 
-    private var inReach: Bool { next.start.timeIntervalSinceNow < Self.upcomingReach }
+    private var inReach: Bool { next.start.timeIntervalSinceNow < Self.stripReach }
 
     var body: some View {
         EmptyDay(title: Text(verbatim: title), line: inReach ? Text("offseason.checkUpcoming") : nil)
@@ -40,7 +40,7 @@ struct OffseasonSection: View {
     /// within six, "Season Starts in October" beyond.
     private var title: String {
         let gap = next.start.timeIntervalSinceNow
-        if gap < Self.upcomingReach {
+        if gap < Self.stripReach {
             return String(format: String(localized: "offseason.startsDay", bundle: LanguageChoice.bundle), season, next.start.formatted(.dateTime.weekday(.wide).locale(LanguageChoice.locale)))
         }
         if gap < 45 * 86400 {

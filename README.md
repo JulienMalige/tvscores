@@ -11,7 +11,7 @@ type, remote-friendly navigation, no clutter.
 
 ## What it does
 
-**Yesterday, Today, Upcoming**, grouped by competition, in French, English,
+**Yesterday, today and the next seven days**, picked from a strip of days and grouped by competition, in French, English,
 Portuguese and Spanish. Opening a competition gives its own page and its
 standings; opening a race gives the full classification.
 

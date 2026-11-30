@@ -38,6 +38,18 @@ struct Scoreboard: Decodable, Equatable {
     }
 
     var isStale: Bool { stale.values.contains(true) }
+
+    /// The first day of the strip from today on where `keep` finds games:
+    /// a competition's page opened on games rather than an empty day.
+    func firstDay(where keep: (LeagueGroup) -> Bool, calendar: Calendar = .current) -> Day? {
+        Day.strip.dropFirst().first { groups(for: $0, calendar: calendar).contains(where: keep) }
+    }
+
+    /// The start of a day of the strip, by the board's clock.
+    func date(of day: Day, calendar: Calendar = .current) -> Date? {
+        guard let offset = day.offset else { return nil }
+        return calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: generatedAt))
+    }
 }
 
 /// A day of games, picked from the strip on every page with games:
@@ -75,6 +87,16 @@ enum Day: Hashable, Identifiable {
         default:
             guard rawValue.hasPrefix("today+"), let n = Int(rawValue.dropFirst(6)), (1...7).contains(n) else { return nil }
             self = .ahead(n)
+        }
+    }
+
+    /// Days from today: -1 for yesterday; nil for the Upcoming bucket.
+    var offset: Int? {
+        switch self {
+        case .yesterday: -1
+        case .today: 0
+        case .upcoming: nil
+        case .ahead(let n): n
         }
     }
 
