@@ -8,7 +8,7 @@ notes when a version ships.
 
 ## Unreleased
 
-## 1.3 build 71 — 1 December 2026
+## 1.3 builds 71 (Apple TV) and 72 (iPhone and iPad) — 1 December 2026
 - The day picked on the strip is lit as a rounded square rather than a round pill.
 
 ## 1.3 builds 69 (Apple TV) and 70 (iPhone and iPad) — 30 November 2026
