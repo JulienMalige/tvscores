@@ -56,6 +56,15 @@ struct Segments<Value: Hashable>: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
+                // Days sliding past fade out at the sides rather than being
+                // cut there (Julien, 2026-12-01).
+                .mask {
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.pillGap)
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.pillGap)
+                    }
+                }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { stripWidth = $0 }
                 .onAppear { if let chosen { reader.scrollTo(chosen, anchor: .center) } }
                 .onChange(of: selection) { _, _ in
