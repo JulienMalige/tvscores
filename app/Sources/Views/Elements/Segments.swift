@@ -4,6 +4,7 @@ import SwiftUI
 /// competition — as a row of pills the way the Apple TV app switches
 /// seasons: bare words in grey, the one chosen on a light pill, the one the
 /// remote is on white with dark words, no bar behind them, chosen on click.
+/// The day strip's pills are rounded squares instead (`squared`).
 /// Apple's own switch is buttons too, not the segmented control (whose
 /// track cannot be removed); Julien asked for its look on 2026-09-20.
 ///
@@ -31,6 +32,10 @@ struct Segments<Value: Hashable>: View {
     /// card, as the day strip on a phone: the chosen one is brought into
     /// view. Centred when they fit.
     var scrolls = false
+    /// Rounded squares with the game rows' corner instead of capsules: the
+    /// day strip's, whose two lines made a capsule nearly round (Julien,
+    /// 2026-12-01).
+    var squared = false
     /// Told when focus first lands on a pill, so the page can open its rows.
     var onFocusArrived: () -> Void = {}
     /// The pill the remote is on, by position.
@@ -75,7 +80,7 @@ struct Segments<Value: Hashable>: View {
                 Button {
                     selection = option.value
                 } label: {
-                    Pill(title: option.title, selected: selection == option.value, narrow: scrolls)
+                    Pill(title: option.title, selected: selection == option.value, narrow: scrolls, squared: squared)
                 }
                 .id(index)
                 .accessibilityLabel(option.spoken ?? option.title)
@@ -124,6 +129,7 @@ struct Segments<Value: Hashable>: View {
         let title: Text
         let selected: Bool
         var narrow = false
+        var squared = false
         @Environment(\.isFocused) private var isFocused
 
         var body: some View {
@@ -138,11 +144,10 @@ struct Segments<Value: Hashable>: View {
                 .animation(.easeOut(duration: 0.15), value: isFocused)
         }
 
-        /// The day strip's are rounded squares with the game rows' corner, so
-        /// the strip and the rows under it light up alike (Julien, 2026-12-01,
-        /// over Apple's capsule for a row); the other switches keep the capsule.
+        /// Squared, the strip and the rows under it light up alike (over
+        /// Apple's capsule for a row of buttons); otherwise the capsule.
         private var shape: AnyShape {
-            narrow ? AnyShape(RoundedRectangle(cornerRadius: Metrics.rowRadius, style: .continuous)) : AnyShape(Capsule())
+            squared ? AnyShape(RoundedRectangle(cornerRadius: Metrics.rowRadius, style: .continuous)) : AnyShape(Capsule())
         }
     }
 }

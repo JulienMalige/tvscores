@@ -12,7 +12,7 @@ struct DayTabs: View {
 
     var body: some View {
         Segments(selection: $selected, options: days.map { .init(value: $0, title: title($0), spoken: spoken($0)) }, claimsFocus: true, centred: true,
-                 scrolls: true, onFocusArrived: onFocusArrived)
+                 scrolls: true, squared: true, onFocusArrived: onFocusArrived)
             .accessibilityIdentifier("day.switch")
     }
 
