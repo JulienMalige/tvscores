@@ -42,7 +42,10 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 ## tvOS adaptation
 
 - The day tabs are a row of pills of ours, chosen on click, drawn as the
-  Apple TV app draws its season switch; the league headers and game rows
+  Apple TV app draws its season switch. The day strip's pill is a rounded
+  square with the game rows' corner instead (Julien, 2026-12-01): two lines
+  made the capsule nearly round. Apple prefers a capsule in a row of buttons
+  (HIG, Buttons); the strip matches the rows under it instead. The league headers and game rows
   are focusable so the user can drill into a game with the remote.
 - Rows are wider and stacked: the crest with the name captioned under it,
   the score beside it (score ≈ 54 pt, names ≈ 27 pt). About five rows fit

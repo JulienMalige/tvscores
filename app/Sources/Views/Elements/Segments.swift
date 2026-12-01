@@ -133,9 +133,16 @@ struct Segments<Value: Hashable>: View {
                 .padding(.vertical, Metrics.pillInsetV)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, narrow ? Metrics.stripPillInsetH : Metrics.pillInsetH)
-                .background(Capsule().fill(isFocused ? Color.white : Color.white.opacity(selected ? 0.22 : 0)))
+                .background(shape.fill(isFocused ? Color.white : Color.white.opacity(selected ? 0.22 : 0)))
                 .scaleEffect(isFocused ? 1.06 : 1)
                 .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+
+        /// The day strip's are rounded squares with the game rows' corner, so
+        /// the strip and the rows under it light up alike (Julien, 2026-12-01,
+        /// over Apple's capsule for a row); the other switches keep the capsule.
+        private var shape: AnyShape {
+            narrow ? AnyShape(RoundedRectangle(cornerRadius: Metrics.rowRadius, style: .continuous)) : AnyShape(Capsule())
         }
     }
 }

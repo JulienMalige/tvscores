@@ -7,6 +7,7 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+- The day picked on the strip is lit as a rounded square rather than a round pill.
 
 ## 1.3 builds 69 (Apple TV) and 70 (iPhone and iPad) — 30 November 2026
 - The strip of days is on every competition's page too, as on Home and My Teams: a
