@@ -133,15 +133,28 @@ struct Segments<Value: Hashable>: View {
         @Environment(\.isFocused) private var isFocused
 
         var body: some View {
-            title
+            let label = title
                 .font(.body.weight(.medium))
-                .foregroundStyle(isFocused ? Color.black : selected ? Color.white : Color.secondary)
-                .padding(.vertical, Metrics.pillInsetV)
                 .multilineTextAlignment(.center)
+                .padding(.vertical, Metrics.pillInsetV)
                 .padding(.horizontal, narrow ? Metrics.stripPillInsetH : Metrics.pillInsetH)
-                .background(shape.fill(isFocused ? Color.white : Color.white.opacity(selected ? 0.22 : 0)))
-                .scaleEffect(isFocused ? 1.06 : 1)
-                .animation(.easeOut(duration: 0.15), value: isFocused)
+            Group {
+                if squared, #available(tvOS 26, iOS 26, *) {
+                    // The day strip on Liquid Glass (Julien, 2026-12-01): the
+                    // chosen day on clear glass, the one the remote is on
+                    // brighter, its words white on both.
+                    label
+                        .foregroundStyle(isFocused || selected ? Color.white : Color.secondary)
+                        .glassEffect(isFocused ? .regular.tint(.white.opacity(Metrics.glassFill)).interactive()
+                                     : selected ? .regular : .identity, in: shape)
+                } else {
+                    label
+                        .foregroundStyle(isFocused ? Color.black : selected ? Color.white : Color.secondary)
+                        .background(shape.fill(isFocused ? Color.white : Color.white.opacity(selected ? 0.22 : 0)))
+                }
+            }
+            .scaleEffect(isFocused ? 1.06 : 1)
+            .animation(.easeOut(duration: 0.15), value: isFocused)
         }
 
         /// Squared, the strip and the rows under it light up alike (over

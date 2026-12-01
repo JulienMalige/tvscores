@@ -7,6 +7,8 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+- On the Apple TV, iPhone and iPad with version 26 or later, the strip's chosen day sits on
+  Liquid Glass.
 
 ## 1.3 builds 71 (Apple TV) and 72 (iPhone and iPad) — 1 December 2026
 - The day picked on the strip is lit as a rounded square rather than a round pill.
