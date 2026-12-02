@@ -51,7 +51,9 @@ struct Segments<Value: Hashable>: View {
                 ScrollView(.horizontal) {
                     // Room inside the clip for a lit pill, which grows; at
                     // least the strip's width, so pills that fit are centred.
-                    pills.padding(.horizontal, Metrics.pillGap).padding(.vertical, Metrics.pillGap / 2)
+                    // The fade's band comes on top of that room, so a day
+                    // scrolled to the end is whole.
+                    pills.padding(.horizontal, Metrics.pillGap + Metrics.stripFade).padding(.vertical, Metrics.pillGap / 2)
                         .frame(minWidth: stripWidth)
                 }
                 .scrollIndicators(.hidden)
@@ -60,9 +62,9 @@ struct Segments<Value: Hashable>: View {
                 // cut there (Julien, 2026-12-01).
                 .mask {
                     HStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.pillGap)
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.stripFade)
                         Color.black
-                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.pillGap)
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Metrics.stripFade)
                     }
                 }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { stripWidth = $0 }
@@ -167,6 +169,8 @@ struct Segments<Value: Hashable>: View {
             }
             .scaleEffect(isFocused ? 1.06 : 1)
             .animation(.easeOut(duration: 0.15), value: isFocused)
+            // A tap moves the glass from one day to the next smoothly.
+            .animation(.easeOut(duration: 0.2), value: selected)
         }
 
         /// On the bright glass: the pill the remote is on, or on a touch

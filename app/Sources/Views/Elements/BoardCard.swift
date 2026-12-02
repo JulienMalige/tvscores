@@ -26,9 +26,9 @@ struct BoardCard<Content: View>: View {
         VStack(spacing: 0) {
             DayTabs(selected: $day, days: days, now: now) { open = true }
                 .padding(.vertical, Metrics.cardInsetV / 2)
-                // Inside the rounded corners, in line with the rows: a day
-                // sliding sideways is no longer cut by the card's curve.
-                .padding(.horizontal, .tv(16))
+                // Inside the rounded corners: a day sliding sideways is no
+                // longer cut by the card's curve.
+                .padding(.horizontal, Metrics.stripInsetH)
             Divider().overlay(Color.white.opacity(0.15))
                 .padding(.horizontal, .tv(20))
             content()

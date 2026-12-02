@@ -7,10 +7,11 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
-- On the iPhone, the strip's days no longer run under the card's rounded corners: they fade out
-  at its sides.
-- On the Apple TV, iPhone and iPad with version 26 or later, the strip's chosen day sits on
-  Liquid Glass.
+- On the iPhone and iPad, the strip's days no longer run under the card's rounded corners:
+  they fade out at its sides.
+- On the Apple TV, iPhone and iPad with version 26 or later, the strip's day sits on bright
+  Liquid Glass: on the Apple TV the day the remote is on, on the iPhone and iPad the chosen
+  day.
 
 ## 1.3 builds 71 (Apple TV) and 72 (iPhone and iPad) — 1 December 2026
 - The day picked on the strip is lit as a rounded square rather than a round pill.
