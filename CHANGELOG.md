@@ -8,7 +8,7 @@ notes when a version ships.
 
 ## Unreleased
 
-## 1.3 build 73 — 2 December 2026
+## 1.3 builds 73 (Apple TV) and 74 (iPhone and iPad) — 2 December 2026
 - On the iPhone and iPad, the strip's days no longer run under the card's rounded corners:
   they fade out at its sides.
 - On the Apple TV, iPhone and iPad with version 26 or later, the strip's day sits on bright
