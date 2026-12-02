@@ -149,12 +149,15 @@ struct Segments<Value: Hashable>: View {
                 .padding(.horizontal, narrow ? Metrics.stripPillInsetH : Metrics.pillInsetH)
             Group {
                 if squared, #available(tvOS 26, iOS 26, *) {
-                    // The day strip on Liquid Glass (Julien, 2026-12-01): the
-                    // chosen day on clear glass, the one the remote is on
-                    // brighter, its words white on both.
+                    // The day strip on Liquid Glass (Julien, 2026-12-01), its
+                    // words white. The bright glass is the Apple TV's day the
+                    // remote is on; a touch screen has no focus, so its chosen
+                    // day takes the bright glass. On a television the chosen
+                    // day the remote has left keeps clear glass, which reads
+                    // darker on the card, to tell the two apart.
                     label
                         .foregroundStyle(isFocused || selected ? Color.white : Color.secondary)
-                        .glassEffect(isFocused ? .regular.tint(.white.opacity(Metrics.glassFill)).interactive()
+                        .glassEffect(lit ? .regular.tint(.white.opacity(Metrics.glassFill)).interactive()
                                      : selected ? .regular : .identity, in: shape)
                 } else {
                     label
@@ -164,6 +167,16 @@ struct Segments<Value: Hashable>: View {
             }
             .scaleEffect(isFocused ? 1.06 : 1)
             .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+
+        /// On the bright glass: the pill the remote is on, or on a touch
+        /// screen the chosen one.
+        private var lit: Bool {
+            #if os(tvOS)
+            isFocused
+            #else
+            selected
+            #endif
         }
 
         /// Squared, the strip and the rows under it light up alike (over
