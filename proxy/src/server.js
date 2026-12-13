@@ -11,8 +11,8 @@ import { teamsBody } from "./teams.js";
 import { createWatch } from "./watch.js";
 import { prepare, send, canonicalTz } from "./respond.js";
 import { appendTrace, POSTS_PER_MIN } from "./trace.js";
-import { parseSubscription, SUBSCRIBES_PER_MIN } from "./reminders.js";
-import { rationed, readJson } from "./posts.js";
+import { parseSubscription, SUBSCRIBES_PER_MIN, SUBSCRIBES_PER_CLIENT } from "./subscriptions.js";
+import { clientOf, rationed, rationedPerClient, readJson } from "./posts.js";
 import { createSite } from "./site.js";
 
 /** Crests and portraits change once in a blue moon; let the TV keep them. */
@@ -71,6 +71,7 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
   // Posts anyone can make are rationed, so many a minute across every device.
   const diagAllowed = rationed(POSTS_PER_MIN);
   const remindersAllowed = rationed(SUBSCRIBES_PER_MIN);
+  const remindersAllowedFrom = rationedPerClient(SUBSCRIBES_PER_CLIENT);
   const withJson = (req, res, max, use) => readJson(req, res, max, use, log);
   // The website: a broken one costs its pages, never the data the televisions read.
   let site;
@@ -207,9 +208,9 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
         send(res, 200, { ok: true });
       });
     }
-    // A phone's kickoff reminders (reminders.js): PUT what it wants, DELETE to stop them.
-    if (path === "/v1/reminders" && reminders && (req.method === "PUT" || req.method === "DELETE")) {
-      if (!remindersAllowed()) return send(res, 429, { error: "too many requests" });
+    // Kickoff reminders (reminders.js): a phone PUTs or DELETEs its own; the viewer's other devices PATCH it.
+    if (path === "/v1/reminders" && reminders && ["PUT", "PATCH", "DELETE"].includes(req.method)) {
+      if (!remindersAllowedFrom(clientOf(req)) || !remindersAllowed()) return send(res, 429, { error: "too many requests" });
       return withJson(req, res, 32 * 1024, (body) => {
         if (req.method === "DELETE") {
           reminders.forget(body?.token);
@@ -217,7 +218,8 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
         }
         const sub = parseSubscription(body);
         if (!sub) return send(res, 400, { error: "token required" });
-        if (!reminders.subscribe(sub)) return send(res, 503, { error: "no room for another device" });
+        const out = reminders.subscribe(sub, { known: req.method === "PATCH" });
+        if (out !== "ok") return send(res, out === "gone" ? 410 : 404, { error: out === "gone" ? "this device is gone" : "no such device" });
         send(res, 200, { ok: true });
       });
     }

@@ -15,6 +15,22 @@ export function rationed(max, now = Date.now) {
   };
 }
 
+/** The visitor's address as Cloudflare saw it: every request reaches the proxy from the tunnel. */
+export function clientOf(req) {
+  return String(req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "");
+}
+
+/** The same, counted for each client apart: `max` a minute from any one address. */
+export function rationedPerClient(max, now = Date.now) {
+  let window = { at: 0, counts: new Map() };
+  return (client) => {
+    if (now() - window.at > 60e3) window = { at: now(), counts: new Map() };
+    const count = (window.counts.get(client) ?? 0) + 1;
+    window.counts.set(client, count);
+    return count <= max;
+  };
+}
+
 /** A request's JSON body, up to `max` bytes, to `use`; a 400 when it is not JSON, a 500 when `use` throws. */
 export function readJson(req, res, max, use, log = () => {}) {
   let raw = "";

@@ -132,4 +132,13 @@ enum CompetitionName {
     static func said(_ given: String) -> String {
         keys[given].map { String(localized: String.LocalizationValue($0), bundle: LanguageChoice.bundle) } ?? given
     }
+
+    /// The names this device's language says otherwise, for the reminders
+    /// the proxy words (`ReminderSync`).
+    static var translated: [String: String] {
+        keys.keys.reduce(into: [:]) { names, given in
+            let said = said(given)
+            if said != given { names[given] = said }
+        }
+    }
 }

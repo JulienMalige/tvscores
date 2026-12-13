@@ -30,6 +30,8 @@ struct SplitMenu: View {
     @State private var settingsOpen = false
     /// The picker of teams, on a sheet.
     @State private var choosingTeams = false
+    /// A reminder's game, shown once the sheet over the page has gone.
+    @State private var reminded: Event?
     @State private var homeOpenedRace = false
 
     var body: some View {
@@ -56,6 +58,7 @@ struct SplitMenu: View {
         // A reminder tapped: its game, once the board that holds it is in.
         .onChange(of: Reminders.shared.opening) { _, _ in openReminded() }
         .onChange(of: store.ready) { _, _ in openReminded() }
+        .onChange(of: store.board?.generatedAt) { _, _ in openReminded() }
         // A new row of the menu is a new page, with nothing pushed over it.
         .onChange(of: selection) { _, new in
             opened = []
@@ -84,8 +87,8 @@ struct SplitMenu: View {
                 GameScreen(eventId: event.id, fallback: event, store: store)
             }
         }
-        .sheet(isPresented: $settingsOpen) { SettingsScreen(leagues: store.leagues, apps: store.board?.apps ?? [:]) }
-        .sheet(isPresented: $choosingTeams) { ChooseTeamsScreen(store: store, leagues: store.leagues) }
+        .sheet(isPresented: $settingsOpen, onDismiss: showReminded) { SettingsScreen(leagues: store.leagues, apps: store.board?.apps ?? [:]) }
+        .sheet(isPresented: $choosingTeams, onDismiss: showReminded) { ChooseTeamsScreen(store: store, leagues: store.leagues) }
         // Outside the sheets, so the pages on them read the same.
         .environment(\.openGame) { event in
             game = event
@@ -176,14 +179,27 @@ struct SplitMenu: View {
         Analytics.shared.competitionOpened(key, day: day, from: "home")
     }
 
-    /// The game of the reminder the viewer tapped, over whatever page is up.
+    /// The game of the reminder the viewer tapped, over whatever page is up,
+    /// once a sheet already up has gone. A board fetched since the tap that
+    /// still lacks the game lets the tap go.
     private func openReminded() {
-        guard store.ready, let id = Reminders.shared.opening, let hit = store.board?.find(id) else { return }
-        Reminders.shared.opening = nil
+        guard store.ready, let id = Reminders.shared.opening, let board = store.board else { return }
+        guard let hit = board.find(id) else {
+            if board.generatedAt > Reminders.shared.openingSince { Reminders.shared.open(nil) }
+            return
+        }
+        Reminders.shared.open(nil)
+        Analytics.shared.gameOpened(hit.event, board: board, from: "reminder")
+        guard settingsOpen || choosingTeams else { game = hit.event; return }
+        reminded = hit.event
         settingsOpen = false
         choosingTeams = false
-        game = hit.event
-        Analytics.shared.gameOpened(hit.event, board: store.board, from: "reminder")
+    }
+
+    private func showReminded() {
+        guard let reminded else { return }
+        self.reminded = nil
+        game = reminded
     }
 
     /// `-TVScoresLeague f1` opens that competition, `-TVScoresGame final`

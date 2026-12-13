@@ -128,9 +128,11 @@ Those requests are also counted, in daily totals that name no one
 (`proxy/src/audience.js`, `docs/analytics.md`), read on a page that only Tailscale
 reaches (127.0.0.1:8789, served on the tailnet at `:8448`).
 An iPhone or iPad that takes kickoff reminders also writes `/v1/reminders`
-(its push token and what it follows, `proxy/src/reminders.js`); the proxy
-pushes them through Apple with the team's push key, kept in
-`~/.config/tvscores/apns/` and never in the repository.
+(its push token and what it follows, `proxy/src/reminders.js`), and keeps
+an entry in the viewer's iCloud from which their Apple TV and other devices
+update it (`PATCH`, `ReminderSync.swift`); the proxy pushes them through
+Apple with the team's push key, kept in `~/.config/tvscores/apns/` and
+never in the repository.
 Rules: polling on a schedule, never per request; per-sport daily budget with a
 reserve; last good cache served with `stale` flags when upstream fails; the
 `/v1/health` endpoint exposes quota use per sport.

@@ -12,6 +12,10 @@ struct TVScoresApp: App {
         UsageChoice.resetIfAsked()
         Favourites.prepareIfAsked()
         Reminders.resetIfAsked()
+        #if os(tvOS)
+        // A bell rung or a team starred here reaches the phones' reminders.
+        ReminderSync.shared.start()
+        #endif
         // A viewer who said yes to sharing is counted from launch (docs/analytics.md).
         Analytics.shared.launch()
     }

@@ -267,8 +267,11 @@ The App Store page then reads "Data Linked to You" with those types, and no
 
 **Kickoff reminders (version 1.3, 2026-12-13).** An iPhone or iPad that
 allows the app's notifications sends the proxy its push token, the keys of
-the sides it follows, the games whose bell it rang or silenced, and its
-channel countries (`proxy/src/reminders.js`). The proxy keeps them to send
+the sides it follows, the games whose bell it rang or silenced, its
+channel countries, and its language's names for a few competitions
+(`proxy/src/reminders.js`). It keeps the token, the countries and the names
+in the viewer's iCloud too, from which their Apple TV and other devices send
+the same with a change made there (`ReminderSync.swift`). The proxy keeps them to send
 the reminders and for nothing else, so the purpose is **App Functionality**,
 added to two rows above:
 

@@ -118,6 +118,12 @@ https://claude.ai/artifact/FfxPac3PNtchfCokUQmobv).
     television, the game's page rings it, and the rows show only lit bells,
     once a phone of the same iCloud takes reminders);
   - Settings, Reminders: one switch per iPhone or iPad;
+  - each phone that takes reminders keeps its push token, channel countries
+    and competition names in the viewer's iCloud, so a bell rung or a team
+    starred on the television or another device updates that phone's
+    reminders on the proxy at once (`PATCH`), its app asleep or not; the
+    proxy takes a `PATCH` only for a phone that subscribed itself, so a
+    phone that turned reminders off stays off (code review, 2026-12-13);
   - leave to notify asked at the first star, at My Teams with teams in it,
     at a bell rung on, or at the switch, never at a bare launch;
   - the push says "PSG – Marseille" over "Starts in 15 min · Ligue 1 ·

@@ -13,10 +13,11 @@ import Observation
 /// so a bell rung on the Apple TV, which shows no notifications, reaches
 /// the iPhone. A choice is let go a day after its game.
 ///
-/// Settings' switch turns reminders off on one iPhone or iPad. The
-/// television shows its bells only once a phone of the same iCloud has said
-/// it takes reminders ("remind.phone"): a household with no phone has no
-/// bell that would ring nowhere.
+/// Settings' switch turns reminders off on one iPhone or iPad. Each phone
+/// that takes them keeps an entry in the viewer's iCloud (`Phone`), from
+/// which any of their devices tells the proxy a change made there
+/// (`ReminderSync`). The television shows its bells only while there is
+/// one: a household with no phone has no bell that would ring nowhere.
 @MainActor
 @Observable
 final class Reminders {
@@ -24,43 +25,29 @@ final class Reminders {
 
     static let choicesKey = "reminders.games"
     static let enabledKey = "reminders.enabled"
-    /// iCloud: whether a phone of this viewer takes reminders.
-    static let phoneKey = "remind.phone"
+    /// This install's name for its entry in iCloud, made once.
+    private static let installKey = "reminders.install"
     private static let cloudPrefix = "bell."
+    /// iCloud: one entry for each phone that takes reminders.
+    private static let phonePrefix = "remind.device."
+    /// A phone that has not said so in this long is let go: the proxy forgets it too.
+    static let phoneKeep: TimeInterval = 180 * 86400
     /// A choice outlives its game by this much, then goes.
     static let keep: TimeInterval = 86400
     /// `-TVScoresReminders`: a television that behaves as if a phone took
     /// them, for the flows and CI's pictures.
     private static let asIfListening = ProcessInfo.processInfo.arguments.contains("-TVScoresReminders")
 
-    /// A bell rung against what My Teams would do: on for a game of no
-    /// followed side, off for one of a followed side.
-    struct Choice: Equatable {
-        let on: Bool
-        /// When the game starts, to let the choice go after it.
-        let start: Date
-
-        init(on: Bool, start: Date) {
-            self.on = on
-            self.start = start
-        }
-
-        init?(_ plist: Any?) {
-            guard let dict = plist as? [String: Any], let on = dict["on"] as? Bool, let start = dict["start"] as? Double else { return nil }
-            self.init(on: on, start: Date(timeIntervalSince1970: start))
-        }
-
-        var plist: [String: Any] { ["on": on, "start": start.timeIntervalSince1970] }
-    }
-
     /// Game id → the bell rung on it.
     private(set) var choices: [String: Choice]
     /// This device's switch in Settings; on until turned off.
     private(set) var enabled: Bool
-    /// Whether a phone of the viewer's takes reminders: the television's bells show then.
-    private(set) var phoneListens: Bool
-    /// A game a tapped reminder asks to open, until the page it opens on takes it.
-    var opening: String?
+    /// The viewer's phones that take reminders, by their iCloud entry.
+    private(set) var phones: [String: Phone] = [:]
+    /// A game a tapped reminder asks to open, until the page it opens on takes it (`open`).
+    private(set) var opening: String?
+    /// When it was tapped: a board fetched after that without the game lets it go.
+    @ObservationIgnored private(set) var openingSince = Date.distantPast
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let cloud: NSUbiquitousKeyValueStore?
@@ -74,7 +61,6 @@ final class Reminders {
         let kept = (defaults.dictionary(forKey: Self.choicesKey) ?? [:]).compactMapValues(Choice.init)
         choices = kept
         enabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
-        phoneListens = Self.asIfListening || cloud?.bool(forKey: Self.phoneKey) == true
         guard let cloud else { prune(now: now); return }
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
                                                object: cloud, queue: .main) { [weak self] note in
@@ -99,10 +85,14 @@ final class Reminders {
     }
 
     /// A game or race still to start, which a reminder could be for.
+    /// A race weekend is under way before its race, and one called off ("other") is no longer ahead.
     static func isAhead(_ event: Event, now: Date = .now) -> Bool {
-        let started = event.kind == .race ? event.status.state == .final : event.status.state != .scheduled
-        return !started && start(of: event) > now
+        let gone = event.kind == .race ? [.final, .other].contains(event.status.state) : event.status.state != .scheduled
+        return !gone && start(of: event) > now
     }
+
+    /// Whether a phone of the viewer's takes reminders: the television's bells show then.
+    var phoneListens: Bool { Self.asIfListening || !phones.isEmpty }
 
     /// Whether its reminder goes: the bell rung on it, else whether a side
     /// of it, or its series for a race, is followed.
@@ -141,33 +131,61 @@ final class Reminders {
         Analytics.shared.settingChanged("reminders", from: on ? "off" : "on", to: on ? "on" : "off")
     }
 
-    /// A phone says whether it takes reminders, for the television's bells.
-    func announce(_ listening: Bool) {
-        guard cloud?.bool(forKey: Self.phoneKey) != listening else { return }
-        cloud?.set(listening, forKey: Self.phoneKey)
+    /// A tapped reminder's game, for the page to open.
+    func open(_ id: String?) {
+        openingSince = .now
+        opening = id
     }
 
-    /// What the proxy is told: the followed, and the bells rung on games to come.
-    func subscription(token: String, countries: [String], now: Date = .now) -> Subscription {
-        let ahead = choices.filter { $0.value.start > now }
-        return Subscription(token: token,
-                            follow: favourites.followed.keys.sorted(),
-                            on: ahead.filter(\.value.on).keys.sorted(),
-                            off: ahead.filter { !$0.value.on }.keys.sorted(),
-                            countries: countries)
+    /// This phone's entry, nil once it takes reminders no more. Written
+    /// again when it changes, and once a day so it is not taken for gone.
+    func listen(_ phone: Phone?) {
+        guard let cloud else { return }
+        let id = defaults.string(forKey: Self.installKey) ?? UUID().uuidString
+        defaults.set(id, forKey: Self.installKey)
+        let entry = Self.phonePrefix + id, was = phones[entry]
+        if let phone, let was, was.token == phone.token, was.countries == phone.countries, was.names == phone.names,
+           phone.at.timeIntervalSince(was.at) < 86400 { return }
+        guard phone != nil || was != nil else { return }
+        phones[entry] = phone
+        if let phone { cloud.set(phone.plist, forKey: entry) } else { cloud.removeObject(forKey: entry) }
     }
 
-    /// The body of `PUT /v1/reminders`.
+    /// A phone the proxy says Apple called gone: the app has left it.
+    func letGo(phoneWith token: String) {
+        for (entry, phone) in phones where phone.token == token {
+            phones[entry] = nil
+            cloud?.removeObject(forKey: entry)
+        }
+    }
+
+    /// What the proxy is told for one phone: the followed, and every bell
+    /// rung not yet let go — a game whose kickoff moved later keeps its own.
+    func subscription(token: String, countries: [String], names: [String: String] = [:]) -> Subscription {
+        Subscription(token: token,
+                     follow: favourites.followed.keys.sorted(),
+                     on: choices.filter(\.value.on).keys.sorted(),
+                     off: choices.filter { !$0.value.on }.keys.sorted(),
+                     countries: countries,
+                     names: names)
+    }
+
+    /// The body of `PUT` and `PATCH /v1/reminders`.
     struct Subscription: Encodable, Equatable {
         let token: String
         let follow: [String]
         let on: [String]
         let off: [String]
         let countries: [String]
+        let names: [String: String]
     }
 
-    /// Choices whose game is a day gone.
+    /// Choices whose game is a day gone, and phones silent for six months.
     private func prune(now: Date) {
+        for (entry, phone) in phones where now.timeIntervalSince(phone.at) > Self.phoneKeep {
+            phones[entry] = nil
+            cloud?.removeObject(forKey: entry)
+        }
         let old = choices.filter { now.timeIntervalSince($0.value.start) > Self.keep }.keys
         guard !old.isEmpty else { return }
         for id in old {
@@ -178,18 +196,20 @@ final class Reminders {
     }
 
     /// iCloud's bells into the list: all of them at launch, which only add;
-    /// then the ones another device changed, which add or remove.
+    /// then the ones another device changed, which add or remove. The
+    /// phones, all of them each time.
     private func takeCloud(_ changed: [String]?) {
         guard let cloud else { return }
-        let listens = Self.asIfListening || cloud.bool(forKey: Self.phoneKey)
-        if listens != phoneListens { phoneListens = listens }
+        let entries = cloud.dictionaryRepresentation
+        let listening = entries.filter { $0.key.hasPrefix(Self.phonePrefix) }.compactMapValues(Phone.init)
+        if listening != phones { phones = listening }
         var next = choices
         if let changed {
             for entry in changed where entry.hasPrefix(Self.cloudPrefix) {
                 next[String(entry.dropFirst(Self.cloudPrefix.count))] = Choice(cloud.object(forKey: entry))
             }
         } else {
-            for (entry, value) in cloud.dictionaryRepresentation where entry.hasPrefix(Self.cloudPrefix) {
+            for (entry, value) in entries where entry.hasPrefix(Self.cloudPrefix) {
                 if let choice = Choice(value) { next[String(entry.dropFirst(Self.cloudPrefix.count))] = choice }
             }
         }

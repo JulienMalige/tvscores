@@ -69,16 +69,24 @@ struct RemindersTests {
         #expect(later.choices.keys.sorted() == ["3"])
     }
 
-    @Test("the proxy is told the followed keys and the bells rung on games to come")
+    @Test("the proxy is told the followed keys and every bell rung not yet let go, a kickoff moved later included")
     func subscription() throws {
         let (reminders, favourites, _) = Self.setUp()
         favourites.toggle("f1:k-antonelli", name: "K. Antonelli")
         reminders.ring(try Self.game("1", home: "Paris Saint-Germain"))
         reminders.ring(try Self.game("2", home: "Brest"))
         reminders.ring(try Self.game("3", home: "Brest", hours: -1))
-        let body = reminders.subscription(token: "ab", countries: ["FR"], now: Self.now)
+        let body = reminders.subscription(token: "ab", countries: ["FR"], names: ["Six Nations Championship": "Tournoi des Six Nations"])
         #expect(body == Reminders.Subscription(token: "ab", follow: ["f1:k-antonelli", "football:paris-saint-germain"],
-                                               on: ["2"], off: ["1"], countries: ["FR"]))
+                                               on: ["2", "3"], off: ["1"], countries: ["FR"],
+                                               names: ["Six Nations Championship": "Tournoi des Six Nations"]))
+    }
+
+    @Test("a phone's entry in iCloud carries what another device needs to send its reminders")
+    func phoneEntry() {
+        let phone = Reminders.Phone(token: "ab", countries: ["FR", "BR"], names: ["Rugby World Cup": "Coupe du monde de rugby"], at: Self.now)
+        #expect(Reminders.Phone(phone.plist) == phone)
+        #expect(Reminders.Phone(["countries": ["FR"]]) == nil, "no token, no phone")
     }
 
     @Test("a bell is for what is still to start: a game before kickoff, a race weekend before its race")
@@ -92,6 +100,8 @@ struct RemindersTests {
         #expect(Reminders.start(of: weekend) == ISO8601DateFormatter().date(from: raceStart))
         let over = try Self.event(#"{"id":"r","sport":"f1","kind":"race","start":"2026-12-11T10:00:00Z","status":{"state":"final"}}"#)
         #expect(!Reminders.isAhead(over, now: Self.now))
+        let calledOff = try Self.event(#"{"id":"r","sport":"f1","kind":"race","start":"\#(raceStart)","status":{"state":"other","detail":"Cancelled"}}"#)
+        #expect(!Reminders.isAhead(calledOff, now: Self.now), "a race called off")
     }
 
     @Test("the television shows no bell until a phone of the viewer's takes reminders")

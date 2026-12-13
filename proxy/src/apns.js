@@ -83,12 +83,19 @@ export function apnsSender({ key, teamId, topic, origin = APNS_ORIGIN, log = () 
   };
 
   const send = (token, payload, { expiration, collapseId } = {}) => new Promise((resolve) => {
+    // Signed before a connection is opened: a key that cannot sign leaves none behind.
+    let signed;
+    try {
+      signed = authorization();
+    } catch (err) {
+      return resolve({ status: 0, reason: err.message });
+    }
     let req;
     try {
       req = open().request({
         ":method": "POST",
         ":path": `/3/device/${token}`,
-        authorization: authorization(),
+        authorization: signed,
         "apns-topic": topic,
         "apns-push-type": "alert",
         "apns-priority": "10",
