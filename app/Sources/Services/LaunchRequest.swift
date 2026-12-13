@@ -47,6 +47,7 @@ enum LaunchRequest {
     static func game(_ wanted: String, in board: Scoreboard) -> Event? {
         let games = Day.allCases.flatMap { board.groups(for: $0) }
             .flatMap { group in group.events.map { (league: group.league.id.raw, event: $0) } }
+        var first: Event?
         for choice in wanted.split(separator: "|") {
             let parts = choice.split(separator: ":").map(String.init)
             let hits = games.filter { g in
@@ -54,10 +55,12 @@ enum LaunchRequest {
                     && (parts.count < 2 || g.event.sport == parts[1])
                     && parts.dropFirst(2).allSatisfy { $0 == "tv" ? g.event.channelList != nil : g.league == $0 }
             }
-            let toCome = hits.first { $0.event.status.state != .scheduled || $0.event.start > board.generatedAt }
-            if let hit = toCome ?? hits.first { return hit.event }
+            if let toCome = hits.first(where: { $0.event.status.state != .scheduled || $0.event.start > board.generatedAt }) {
+                return toCome.event
+            }
+            first = first ?? hits.first?.event
         }
-        return nil
+        return first
     }
 
     /// "f1": the series' weekend with a result; "f1:next", its next weekend,

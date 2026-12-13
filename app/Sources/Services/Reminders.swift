@@ -4,7 +4,7 @@ import Observation
 /// Kickoff reminders (docs/roadmap.md §4; Julien, 2026-12-13): a notification
 /// on the iPhone or the iPad 15 minutes before a game starts, sent by the
 /// proxy through Apple's push service so that it comes with the app closed
-/// (`proxy/src/reminders.js`; the phone's side is `PushRegistration`).
+/// (`proxy/src/reminders.js`; what the proxy is told is `ReminderSync`'s).
 ///
 /// Every game of a followed side, and every race of a followed driver's or
 /// rider's series, is reminded by default; any other game once its bell is
@@ -25,8 +25,6 @@ final class Reminders {
 
     static let choicesKey = "reminders.games"
     static let enabledKey = "reminders.enabled"
-    /// This install's name for its entry in iCloud, made once.
-    private static let installKey = "reminders.install"
     private static let cloudPrefix = "bell."
     /// iCloud: one entry for each phone that takes reminders.
     private static let phonePrefix = "remind.device."
@@ -137,12 +135,12 @@ final class Reminders {
         opening = id
     }
 
-    /// This phone's entry, nil once it takes reminders no more. Written
-    /// again when it changes, and once a day so it is not taken for gone.
-    func listen(_ phone: Phone?) {
+    /// This phone's entry, named by the device's own id for the app (which
+    /// a backup does not carry to another phone), nil once it takes
+    /// reminders no more. Written again when it changes, and once a day so
+    /// it is not taken for gone.
+    func listen(_ phone: Phone?, as id: String) {
         guard let cloud else { return }
-        let id = defaults.string(forKey: Self.installKey) ?? UUID().uuidString
-        defaults.set(id, forKey: Self.installKey)
         let entry = Self.phonePrefix + id, was = phones[entry]
         if let phone, let was, was.token == phone.token, was.countries == phone.countries, was.names == phone.names,
            phone.at.timeIntervalSince(was.at) < 86400 { return }
@@ -150,6 +148,9 @@ final class Reminders {
         phones[entry] = phone
         if let phone { cloud.set(phone.plist, forKey: entry) } else { cloud.removeObject(forKey: entry) }
     }
+
+    /// Whether this phone's entry is in iCloud.
+    func hasPhone(_ id: String) -> Bool { phones[Self.phonePrefix + id] != nil }
 
     /// A phone the proxy says Apple called gone: the app has left it.
     func letGo(phoneWith token: String) {

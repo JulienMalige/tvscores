@@ -11,9 +11,9 @@ notes when a version ships.
   every race of a driver or rider you follow, even with the app closed. A tap on it opens
   the game. The app asks to send notifications when you star a team, open My Teams, or
   ring a bell.
-- A bell with the time of each game to come (under it on an iPhone): lit when its reminder will go. Tap it to
-  silence one game of your teams, or to be reminded of any other game. On a game's page,
-  Remind me does the same.
+- A bell with the time of each game to come, under it on the iPhone and iPad: lit when its
+  reminder will go. Tap it to silence one game of your teams, or to be reminded of any other
+  game. On a game's page, Remind me does the same.
 - Settings, Reminders, on the iPhone and iPad: a switch to turn them off on that device.
 - On the Apple TV, which shows no notifications, the bells and Remind me appear once your
   iPhone takes reminders: a bell rung on the television reaches the iPhone.

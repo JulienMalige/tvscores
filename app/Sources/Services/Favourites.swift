@@ -9,8 +9,9 @@ import Observation
 ///
 /// Kept on the device and in the viewer's iCloud key-value store, so a team
 /// starred on the Apple TV is starred on their iPhone too (Julien,
-/// 2026-11-15: "iCloud sync, yes"). The proxy is told the keys only by a
-/// phone that takes kickoff reminders (`Reminders`, `PushRegistration`).
+/// 2026-11-15: "iCloud sync, yes"). The proxy is told the keys only for a
+/// phone that takes kickoff reminders, by that phone or by another of the
+/// viewer's devices with a change made there (`ReminderSync`).
 /// In iCloud each favourite is an entry of its own, "fav.<key>", so two
 /// devices starring different sides at once both keep theirs: a star or an
 /// unstar from elsewhere changes that one entry, never the whole list.

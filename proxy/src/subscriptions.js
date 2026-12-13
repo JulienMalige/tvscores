@@ -11,7 +11,10 @@ import { teamKey } from "./teams.js";
 
 /** Subscriptions taken a minute: across every device, and from one address. */
 export const SUBSCRIBES_PER_MIN = 600;
-export const SUBSCRIBES_PER_CLIENT = 30;
+// A household's devices share an address, and each change sends every phone's.
+export const SUBSCRIBES_PER_CLIENT = 60;
+/** A phone's choices are a few hundred bytes; this holds two hundred teams. */
+export const SUBSCRIPTION_BYTES = 16 * 1024;
 const MAX_LIST = 200;
 const TOKEN = /^[0-9a-f]{64,200}$/;
 // A team's key ("football:paris-saint-germain") or a game's id ("football:tsdb:2508840", "f1:ocb:<uuid>").

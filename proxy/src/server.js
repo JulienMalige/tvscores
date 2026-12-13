@@ -11,7 +11,7 @@ import { teamsBody } from "./teams.js";
 import { createWatch } from "./watch.js";
 import { prepare, send, canonicalTz } from "./respond.js";
 import { appendTrace, POSTS_PER_MIN } from "./trace.js";
-import { parseSubscription, SUBSCRIBES_PER_MIN, SUBSCRIBES_PER_CLIENT } from "./subscriptions.js";
+import { parseSubscription, SUBSCRIBES_PER_MIN, SUBSCRIBES_PER_CLIENT, SUBSCRIPTION_BYTES } from "./subscriptions.js";
 import { clientOf, rationed, rationedPerClient, readJson } from "./posts.js";
 import { createSite } from "./site.js";
 
@@ -211,7 +211,7 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
     // Kickoff reminders (reminders.js): a phone PUTs or DELETEs its own; the viewer's other devices PATCH it.
     if (path === "/v1/reminders" && reminders && ["PUT", "PATCH", "DELETE"].includes(req.method)) {
       if (!remindersAllowedFrom(clientOf(req)) || !remindersAllowed()) return send(res, 429, { error: "too many requests" });
-      return withJson(req, res, 32 * 1024, (body) => {
+      return withJson(req, res, SUBSCRIPTION_BYTES, (body) => {
         if (req.method === "DELETE") {
           reminders.forget(body?.token);
           return send(res, 200, { ok: true });

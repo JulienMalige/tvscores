@@ -43,6 +43,8 @@ struct TVScoresApp: App {
             }
             .environment(\.locale, LanguageChoice.locale)
             .id(language ?? "system")
+            // A reminder names a few competitions in the phone's language.
+            .onChange(of: language) { _, _ in ReminderSync.shared.sendSoon() }
         }
     }
 }

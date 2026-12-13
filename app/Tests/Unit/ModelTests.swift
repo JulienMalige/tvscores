@@ -220,12 +220,14 @@ struct ModelTests {
         #expect(LaunchRequest.game("scheduled:nfl:4328", in: board) == nil, "the NFL's games are not the Premier League's")
         #expect(LaunchRequest.game("final:cricket", in: board) == nil)
 
-        // Past the first game's kickoff, which the feed still calls scheduled: the next one.
+        // Past both tennis matches' times, which the feed still calls scheduled:
+        // a game still to come, though a later choice's.
         var later = try #require(try JSONSerialization.jsonObject(with: Self.sample("sample-scoreboard")) as? [String: Any])
-        later["generatedAt"] = "2026-09-18T01:00:00.000Z"
+        later["generatedAt"] = "2026-09-18T08:00:00.000Z"
         let lagging = try ScoreboardDecoder.make().decode(Scoreboard.self, from: JSONSerialization.data(withJSONObject: later))
-        let toCome = try #require(LaunchRequest.game("scheduled:nfl", in: lagging))
-        #expect(toCome.start > lagging.generatedAt, "a game still to come, not one under way")
+        let toCome = try #require(LaunchRequest.game("scheduled:tennis|scheduled:football", in: lagging))
+        #expect(toCome.sport == "football" && toCome.start > lagging.generatedAt, "not a match under way")
+        #expect(LaunchRequest.game("scheduled:tennis", in: lagging)?.sport == "tennis", "and one under way when there is nothing else")
 
         let races = try ScoreboardDecoder.make().decode(Scoreboard.self, from: Self.sample("sample-race"))
         let raced = try #require(LaunchRequest.race("nascar|f1", in: races), "no NASCAR: the Formula 1 weekend")

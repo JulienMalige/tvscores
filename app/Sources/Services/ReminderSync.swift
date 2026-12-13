@@ -6,54 +6,66 @@ import UIKit
 /// `proxy/src/reminders.js`), kept up to date from every device of theirs.
 ///
 /// A phone that takes reminders sends its own (`PUT /v1/reminders`): at
-/// launch, at each change, and at least once a day while the app is used.
+/// launch, at each change, and again at least hourly while the app is up.
 /// Once they are off there, or not allowed, it asks the proxy to forget it
-/// (`DELETE`), again at each launch until the proxy has answered. While it
-/// takes them it keeps an entry in the viewer's iCloud (`Reminders.Phone`),
-/// and from that entry any of their devices, the television first, sends
-/// that phone's reminders anew when a bell is rung or a team starred there
-/// (`PATCH`), so the change counts though the phone's app sleeps. The proxy
-/// takes a `PATCH` only for a phone that subscribed itself, and answers 410
-/// for one whose app is gone, which lets its entry go.
+/// (`DELETE`), again until the proxy has answered. While it takes them it
+/// keeps an entry in the viewer's iCloud (`Reminders.Phone`), and from that
+/// entry any of their devices, the television first, sends that phone's
+/// reminders anew when a bell is rung or a team starred there (`PATCH`), so
+/// the change counts though the phone's app sleeps. The proxy takes a
+/// `PATCH` only for a phone that subscribed itself, and answers 410 for one
+/// whose app Apple called gone, which lets its entry go until the phone
+/// itself asks again.
 ///
-/// Nothing is sent from the simulator or a launch that sets its own
-/// choices (the flows, CI's pictures).
+/// Each sends what its own iCloud shows, once iCloud has had its chance at
+/// launch; what failed is tried again, waiting longer each time. Nothing is
+/// sent from the simulator or a launch that sets its own choices (the
+/// flows, CI's pictures).
 @MainActor
 final class ReminderSync {
     static let shared = ReminderSync()
 
     /// Where the proxy is; nil for a launch that must not reach it.
     private let base: URL?
-    private let defaults = UserDefaults.standard
-    /// Token → the body last sent for it, and when.
-    private static let sentKey = "reminders.sentTo"
+    private let defaults: UserDefaults
+    private let ledger: Ledger
     /// This phone's token while the proxy may still hold it against the viewer's wish.
     private static let forgettingKey = "reminders.forgetting"
-    /// The same body is sent again after this long, so the proxy knows the phone is still there.
-    private static let refresh: TimeInterval = 86400
     private var started = false
     private var generation = 0
     private var sending = false
     private var again = false
+    /// How long a failure waits before the next try: doubled each time, to an hour.
+    private var retry: TimeInterval = 0
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
         if !Analytics.isSimulator, SettingsSync.usesCloud(), case .remote(let url) = ScoreboardSource.resolve() {
             base = url
         } else {
             base = nil
         }
+        self.defaults = defaults
+        ledger = Ledger(defaults: defaults)
     }
 
     /// Whether this launch tells the proxy anything.
     var reachesProxy: Bool { base != nil }
 
-    /// At launch: what changed while the app was away, then every change that touches it.
+    /// At launch: what changed while the app was away, then every change
+    /// that touches it, and once an hour what another device may have sent
+    /// over this one's view.
     func start() {
         guard !started, base != nil else { return }
         started = true
         watch()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in ReminderSync.shared.sendSoon() }
+        }
+        Task {
+            while true {
+                try? await Task.sleep(for: .seconds(Ledger.fresh))
+                ReminderSync.shared.sendSoon()
+            }
         }
         sendSoon()
     }
@@ -77,13 +89,16 @@ final class ReminderSync {
         }
     }
 
-    /// Once the changes settle; a request already on its way is never cut short.
-    func sendSoon() {
+    /// Once the changes settle, and iCloud has been heard from: a view older
+    /// than another device's would send over it. A request already on its
+    /// way is never cut short.
+    func sendSoon(after delay: TimeInterval = 2) {
         guard base != nil else { return }
         generation += 1
         let mine = generation
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(delay))
+            while !SettingsSync.shared.settled { try? await Task.sleep(for: .seconds(1)) }
             guard mine == generation else { return }
             await sendAll()
         }
@@ -92,81 +107,93 @@ final class ReminderSync {
     private func sendAll() async {
         guard !sending else { again = true; return }
         sending = true
+        var failed = false
         repeat {
             again = false
-            await sendOnce()
+            failed = await sendOnce()
         } while again
         sending = false
+        retry = failed ? min(max(retry * 2, 30), 3600) : 0
+        if failed { sendSoon(after: retry) }
     }
 
-    private func sendOnce() async {
+    /// This phone's own, then every other phone's; whether any of it failed.
+    private func sendOnce() async -> Bool {
         let reminders = Reminders.shared
+        var failed = false
         #if os(iOS)
-        let mine = await sendMine()
+        let (mine, done) = await sendMine()
+        failed = !done
         #else
         let mine: String? = nil
         #endif
         for phone in reminders.phones.values where phone.token != mine {
             let body = reminders.subscription(token: phone.token, countries: phone.countries, names: phone.names)
-            if await send(body, method: "PATCH") == 410 { reminders.letGo(phoneWith: phone.token) }
+            switch await send(body, method: "PATCH") {
+            case 200?, 404?: break
+            case 410?: reminders.letGo(phoneWith: phone.token)
+            default: failed = true
+            }
         }
+        return failed
     }
 
     #if os(iOS)
-    /// This phone's own reminders, or that it wants none. Its token.
-    private func sendMine() async -> String? {
-        guard let token = PushRegistration.shared.token else { return nil }
+    /// This phone's own reminders, or that it wants none: its token, and
+    /// whether the proxy has it.
+    private func sendMine() async -> (String?, Bool) {
+        guard let token = PushRegistration.shared.token,
+              let entry = UIDevice.current.identifierForVendor?.uuidString else { return (nil, true) }
         let reminders = Reminders.shared
         guard reminders.enabled, PushRegistration.shared.allowed else {
-            reminders.listen(nil)
-            await forget(token)
-            return token
+            reminders.listen(nil, as: entry)
+            return (token, await forget(token))
         }
         let phone = Reminders.Phone(token: token, countries: ChannelChoice.shared.countries, names: CompetitionName.translated, at: .now)
         let body = reminders.subscription(token: token, countries: phone.countries, names: phone.names)
-        if await send(body, method: "PUT") == 200 {
-            defaults.removeObject(forKey: Self.forgettingKey)
-            reminders.listen(phone)
-        }
-        return token
+        // Its entry gone from iCloud (another device heard Apple called it
+        // gone): told again, whatever went before.
+        guard await send(body, method: "PUT", always: !reminders.hasPhone(entry)) == 200 else { return (token, false) }
+        defaults.removeObject(forKey: Self.forgettingKey)
+        reminders.listen(phone, as: entry)
+        return (token, true)
     }
 
-    /// Told once, and again at each launch until the proxy has answered.
-    private func forget(_ token: String) async {
-        var sent = defaults.dictionary(forKey: Self.sentKey) ?? [:]
-        guard sent[token] != nil || defaults.string(forKey: Self.forgettingKey) == token, let base else { return }
-        sent[token] = nil
-        defaults.set(sent, forKey: Self.sentKey)
+    /// Reminders off here: the proxy is asked to forget this phone, if it
+    /// may hold it, until it has answered.
+    private func forget(_ token: String) async -> Bool {
+        guard let base, ledger.holds(token) || defaults.string(forKey: Self.forgettingKey) == token else { return true }
         defaults.set(token, forKey: Self.forgettingKey)
+        ledger.forgot(token)
         var request = ScoreboardStore.request(base.appending(path: "v1/reminders"))
         request.httpMethod = "DELETE"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(["token": token])
-        if let (_, response) = try? await URLSession.shared.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 {
-            defaults.removeObject(forKey: Self.forgettingKey)
-        }
+        guard await Self.status(of: request) == 200 else { return false }
+        defaults.removeObject(forKey: Self.forgettingKey)
+        return true
     }
     #endif
 
-    /// A phone's reminders to the proxy, unless the same went less than a
-    /// day ago (then 200, as if sent). The proxy's answer; nil when none came.
-    private func send(_ body: Reminders.Subscription, method: String) async -> Int? {
+    /// A phone's reminders to the proxy, unless the same went within the
+    /// hour (then 200, as if sent): the proxy's answer, nil when none came.
+    private func send(_ body: Reminders.Subscription, method: String, always: Bool = false) async -> Int? {
         guard let base else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         guard let data = try? encoder.encode(body) else { return nil }
-        var sent = defaults.dictionary(forKey: Self.sentKey) ?? [:]
-        if let last = sent[body.token] as? [String: Any], last["body"] as? Data == data,
-           let at = last["at"] as? Date, Date.now.timeIntervalSince(at) < Self.refresh { return 200 }
+        if !always, ledger.isFresh(data, for: body.token, now: .now) { return 200 }
         var request = ScoreboardStore.request(base.appending(path: "v1/reminders"))
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
-        guard let (_, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
-        sent = defaults.dictionary(forKey: Self.sentKey) ?? [:]
-        sent[body.token] = status == 200 ? ["body": data, "at": Date.now] : nil
-        defaults.set(sent, forKey: Self.sentKey)
+        let status = await Self.status(of: request)
+        ledger.answered(status, to: data, for: body.token, now: .now)
         return status
+    }
+
+    private static func status(of request: URLRequest) async -> Int? {
+        guard let (_, response) = try? await URLSession.shared.data(for: request) else { return nil }
+        return (response as? HTTPURLResponse)?.statusCode
     }
 }

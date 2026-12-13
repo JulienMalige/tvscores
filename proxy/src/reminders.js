@@ -1,6 +1,5 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { parseSubscription, wants } from "./subscriptions.js";
+import { Devices } from "./devices.js";
+import { wants } from "./subscriptions.js";
 
 /**
  * Kickoff reminders (docs/roadmap.md §4; Julien, 2026-12-13): a push to the
@@ -29,16 +28,7 @@ import { parseSubscription, wants } from "./subscriptions.js";
 const LEAD = 15 * 60e3;
 /** Nearer the start than this, it no longer goes: the game was found, or its time moved, too late. */
 export const LAST = 5 * 60e3;
-/** A device not heard from in this long is forgotten. */
-export const FORGET = 180 * 86400e3;
-/** A token Apple called gone is refused this long: no device gets it back. */
-const GONE = 30 * 86400e3;
-/** Past this many devices, or this much written, the one heard from longest ago makes room. */
-export const MAX_DEVICES = 50_000;
-export const MAX_BYTES = 32 * 1024 * 1024;
 const TICK = 60e3;
-/** A device's change waits this long to reach the disk, with the others made meanwhile. */
-const SAVE_AFTER = 5e3;
 /** Pushes in flight at once. */
 const WIDE = 20;
 
@@ -71,95 +61,16 @@ export function payload(e, { countries, names = {} }, { now, broadcastsFor }) {
   };
 }
 
-export class Reminders {
+export class Reminders extends Devices {
   /**
-   * @param file where the devices and the reminders sent are kept
+   * @param file where the devices and the reminders sent are kept (`devices.js`)
    * @param events the games and races kept by the schedulers, now
    * @param broadcastsFor a game's channels by country (`broadcasts.js`)
    * @param push `apns.js`'s sender, or nothing until the push key is in place
    */
-  constructor({ file, events, broadcastsFor, push, now = Date.now, log = () => {}, maxDevices = MAX_DEVICES, maxBytes = MAX_BYTES }) {
-    Object.assign(this, { file, events, broadcastsFor, push, now, log, maxDevices, maxBytes });
-    /** token -> { follow, on, off, countries, names, seen, size }, the one heard from longest ago first */
-    this.devices = new Map();
-    this.bytes = 0;
-    /** "id|start" -> { at, to: Set(token) }: who had a game's reminder, again if its time moves */
-    this.sent = new Map();
-    /** token -> when Apple called it gone */
-    this.gone = new Map();
-    this.dirty = false;
-    this.load();
-  }
-
-  load() {
-    try {
-      const raw = JSON.parse(readFileSync(this.file, "utf8"));
-      for (const [token, d] of Object.entries(raw.devices ?? {})) {
-        const clean = parseSubscription({ ...d, token });
-        if (clean) this.keep(clean, d.seen ?? this.now());
-      }
-      for (const [mark, r] of Object.entries(raw.sent ?? {})) this.sent.set(mark, { at: r.at, to: new Set(r.to) });
-      this.gone = new Map(Object.entries(raw.gone ?? {}));
-    } catch { /* none yet */ }
-  }
-
-  save() {
-    clearTimeout(this.saveTimer);
-    this.saveTimer = undefined;
-    if (!this.dirty) return;
-    mkdirSync(dirname(this.file), { recursive: true });
-    const devices = Object.fromEntries([...this.devices].map(([token, { size, ...d }]) => [token, d]));
-    const sent = Object.fromEntries([...this.sent].map(([mark, r]) => [mark, { at: r.at, to: [...r.to] }]));
-    writeFileSync(`${this.file}.tmp`, JSON.stringify({ devices, sent, gone: Object.fromEntries(this.gone) }), { mode: 0o600 });
-    renameSync(`${this.file}.tmp`, this.file);
-    this.dirty = false;
-  }
-
-  saveSoon() {
-    this.dirty = true;
-    if (this.saveTimer) return;
-    this.saveTimer = setTimeout(() => this.save(), SAVE_AFTER);
-    this.saveTimer.unref?.();
-  }
-
-  /** A device's choices, last in the list as the one heard from last; the first make room. */
-  keep({ token, ...choices }, seen) {
-    this.drop(token);
-    const size = token.length + JSON.stringify(choices).length;
-    while (this.devices.size && (this.devices.size >= this.maxDevices || this.bytes + size > this.maxBytes)) {
-      this.drop(this.devices.keys().next().value);
-    }
-    this.devices.set(token, { ...choices, seen, size });
-    this.bytes += size;
-  }
-
-  drop(token) {
-    const d = this.devices.get(token);
-    if (!d) return;
-    this.devices.delete(token);
-    this.bytes -= d.size;
-  }
-
-  /**
-   * A device's choices, replacing what it sent before: "ok", or "gone" for
-   * a token Apple called gone. `known`: sent by another of the viewer's
-   * devices, it only updates a phone that subscribed itself ("unknown"
-   * otherwise), so a phone that turned reminders off stays off.
-   */
-  subscribe(sub, { known = false } = {}) {
-    if (this.gone.has(sub.token)) return "gone";
-    if (known && !this.devices.has(sub.token)) return "unknown";
-    this.keep(sub, this.now());
-    this.saveSoon();
-    return "ok";
-  }
-
-  /** Reminders off on that device: it is forgotten. */
-  forget(token) {
-    const t = String(token ?? "").toLowerCase();
-    if (!this.devices.has(t)) return;
-    this.drop(t);
-    this.saveSoon();
+  constructor({ file, events, broadcastsFor, push, now = Date.now, log = () => {}, maxDevices, maxBytes }) {
+    super({ file, now, log, maxDevices, maxBytes });
+    Object.assign(this, { events, broadcastsFor, push });
   }
 
   /** The games and races starting in 15 to 5 minutes; a cancelled race is not one. */
@@ -206,35 +117,18 @@ export class Reminders {
         if (out.status === 200) {
           delivered++;
           record.to.add(token);
+          this.confirm(token);
         } else if (out.gone) {
-          this.drop(token);
-          this.gone.set(token, now);
+          this.goneFrom(token, now);
         } else {
-          // Tried again at the next minute, while the game is still in its window.
+          // Apple may have taken one it answered late: that one is not sent
+          // twice. Any other is tried again the next minute, in the window.
+          if (out.reason === "timeout") record.to.add(token);
           failed.add(`${out.status} ${out.reason ?? ""}`.trim());
         }
       }));
     }
     this.log(`reminders: ${e.id} to ${delivered} of ${to.length} devices${failed.size ? ` (${[...failed].join(", ")})` : ""}`);
-  }
-
-  prune(now) {
-    const old = (map, age) => {
-      for (const [key, value] of map) {
-        if (now - (value.at ?? value) > age) {
-          map.delete(key);
-          this.dirty = true;
-        }
-      }
-    };
-    old(this.sent, 86400e3);
-    old(this.gone, GONE);
-    for (const [token, d] of this.devices) {
-      if (now - d.seen > FORGET) {
-        this.drop(token);
-        this.dirty = true;
-      }
-    }
   }
 
   start() {

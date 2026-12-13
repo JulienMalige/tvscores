@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Reminders, payload, LAST, FORGET } from "../src/reminders.js";
+import { Reminders, payload, LAST } from "../src/reminders.js";
 import { parseSubscription, wants, SUBSCRIBES_PER_CLIENT } from "../src/subscriptions.js";
 import { serve } from "./helpers/serve.js";
 
 const TOKEN = "ab".repeat(32);
 const OTHER = "cd".repeat(32);
+const THIRD = "ef".repeat(32);
 const T0 = Date.parse("2026-12-13T18:00:00Z");
 const MIN = 60e3;
 
@@ -139,16 +140,15 @@ test("a kickoff moved later is reminded again at its new time", async () => {
   assert.equal(sent.length, 2);
 });
 
-test("a device Apple says is gone is forgotten and refused after; one that fails is tried again the next minute", async () => {
-  const { reminders, sent, clock } = harness([game()], { answer: (token) => (token === TOKEN ? { status: 410, gone: true } : { status: 500 }) });
-  reminders.subscribe({ token: TOKEN, ...device({ follow: ["football:paris-saint-germain"] }) });
-  reminders.subscribe({ token: OTHER, ...device({ follow: ["football:paris-saint-germain"] }) });
+test("a device Apple says is gone is forgotten; one that failed is tried again the next minute, one Apple answered late is not", async () => {
+  const answers = { [TOKEN]: { status: 410, gone: true }, [OTHER]: { status: 500 }, [THIRD]: { status: 0, reason: "timeout" } };
+  const { reminders, sent, clock } = harness([game()], { answer: (token) => answers[token] });
+  for (const token of [TOKEN, OTHER, THIRD]) reminders.subscribe({ token, ...device({ follow: ["football:paris-saint-germain"] }) });
   await reminders.tick();
-  assert.deepEqual([...reminders.devices.keys()], [OTHER]);
-  assert.equal(reminders.subscribe({ token: TOKEN, ...device() }), "gone", "the app never gets that token back");
+  assert.deepEqual([...reminders.devices.keys()], [OTHER, THIRD]);
   clock.now = T0 + MIN;
   await reminders.tick();
-  assert.deepEqual(sent.map((s) => s.token), [TOKEN, OTHER, OTHER]);
+  assert.deepEqual(sent.map((s) => s.token), [TOKEN, OTHER, THIRD, OTHER]);
 });
 
 test("without the push key the devices are kept and nothing is marked: a key put in place within the window still serves the game", async () => {
@@ -177,24 +177,6 @@ test("devices and the reminders sent survive a restart, in a file only the proxy
   assert.equal(new Reminders({ file: reminders.file, events: () => [] }).devices.size, 0, "turned off is forgotten");
 });
 
-test("a device silent for six months is forgotten", async () => {
-  const { reminders, clock } = harness([]);
-  reminders.subscribe({ token: TOKEN, ...device() });
-  clock.now = T0 + FORGET + MIN;
-  await reminders.tick();
-  assert.equal(reminders.devices.size, 0);
-});
-
-test("when full, the device heard from longest ago makes room for a new one", () => {
-  const reminders = new Reminders({ file: join(mkdtempSync(join(tmpdir(), "reminders-")), "r.json"), events: () => [], maxDevices: 2 });
-  const third = "ef".repeat(32);
-  reminders.subscribe({ token: TOKEN, ...device() });
-  reminders.subscribe({ token: OTHER, ...device() });
-  reminders.subscribe({ token: TOKEN, ...device({ countries: ["FR"] }) }); // heard from again
-  reminders.subscribe({ token: third, ...device() });
-  assert.deepEqual([...reminders.devices.keys()], [TOKEN, third]);
-});
-
 test("the app subscribes with PUT and stops with DELETE, another device updates with PATCH; one address may not flood it", async () => {
   const { reminders } = harness([]);
   const s = await serve({ reminders });
@@ -212,8 +194,8 @@ test("the app subscribes with PUT and stops with DELETE, another device updates 
     assert.equal((await call("PUT", { token: TOKEN })).status, 200);
     assert.equal((await call("PATCH", { token: TOKEN, on: ["football:tsdb:1"] })).status, 200, "but updates one that did");
     assert.deepEqual(reminders.devices.get(TOKEN).on, ["football:tsdb:1"]);
-    reminders.gone.set(OTHER, T0);
-    assert.equal((await call("PUT", { token: OTHER })).status, 410, "a token Apple called gone");
+    reminders.goneFrom(OTHER, T0);
+    assert.equal((await call("PATCH", { token: OTHER })).status, 410, "another device, for a token Apple called gone");
     const statuses = [];
     for (let i = 0; i < SUBSCRIBES_PER_CLIENT; i++) statuses.push((await call("PUT", { token: TOKEN })).status);
     assert.equal(statuses.at(-1), 429, "past its share a minute");
