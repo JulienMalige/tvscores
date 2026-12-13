@@ -9,7 +9,8 @@ import Observation
 ///
 /// Kept on the device and in the viewer's iCloud key-value store, so a team
 /// starred on the Apple TV is starred on their iPhone too (Julien,
-/// 2026-11-15: "iCloud sync, yes"). Nothing about it reaches the proxy.
+/// 2026-11-15: "iCloud sync, yes"). The proxy is told the keys only by a
+/// phone that takes kickoff reminders (`Reminders`, `PushRegistration`).
 /// In iCloud each favourite is an entry of its own, "fav.<key>", so two
 /// devices starring different sides at once both keep theirs: a star or an
 /// unstar from elsewhere changes that one entry, never the whole list.
@@ -76,6 +77,10 @@ final class Favourites {
         defaults.set(followed, forKey: Self.storeKey)
         if was { cloud?.removeObject(forKey: Self.cloudPrefix + key) } else { cloud?.set(name, forKey: Self.cloudPrefix + key) }
         Analytics.shared.settingChanged("team", item: key, from: was ? "followed" : "not followed", to: was ? "not followed" : "followed")
+        #if os(iOS)
+        // A first team starred is when reminders mean something: leave is asked then.
+        if !was { PushRegistration.shared.ask() }
+        #endif
     }
 
     /// A game one of whose sides is followed, or a race of a series one of

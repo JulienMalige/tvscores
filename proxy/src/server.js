@@ -11,13 +11,15 @@ import { teamsBody } from "./teams.js";
 import { createWatch } from "./watch.js";
 import { prepare, send, canonicalTz } from "./respond.js";
 import { appendTrace, POSTS_PER_MIN } from "./trace.js";
+import { parseSubscription, SUBSCRIBES_PER_MIN } from "./reminders.js";
+import { rationed, readJson } from "./posts.js";
 import { createSite } from "./site.js";
 
 /** Crests and portraits change once in a blue moon; let the TV keep them. */
 const IMAGE_CACHE = "public, max-age=31536000, immutable"; // a year: a crest changes at a rebrand, and ImageMirror.VERSION is the lever
 
 /** @param limits per-source daily caps ({ football: 100, f1: 200, photos: 1000, ... }), supplied by index.js from the actual quotas. */
-export function createApp({ store, config, startedAt = Date.now(), photos, images, details, broadcasts, appIcons, audience, activeSports = [], limits = {}, log = () => {} }) {
+export function createApp({ store, config, startedAt = Date.now(), photos, images, details, broadcasts, appIcons, audience, reminders, activeSports = [], limits = {}, log = () => {} }) {
   const watch = createWatch(config.channelApps);
   // An app's icon is its store listing's, mirrored (shrunk, cached) like a crest.
   const appIcon = (key) => (mirror && appIcons?.get(key) ? mirror(appIcons.get(key)) : undefined);
@@ -66,7 +68,10 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
     for (const secret of secrets) text = text.split(secret).join("…");
     return JSON.parse(text);
   };
-  let diagWindow = { at: 0, count: 0 };
+  // Posts anyone can make are rationed, so many a minute across every device.
+  const diagAllowed = rationed(POSTS_PER_MIN);
+  const remindersAllowed = rationed(SUBSCRIBES_PER_MIN);
+  const withJson = (req, res, max, use) => readJson(req, res, max, use, log);
   // The website: a broken one costs its pages, never the data the televisions read.
   let site;
   try {
@@ -194,33 +199,27 @@ export function createApp({ store, config, startedAt = Date.now(), photos, image
     if (path === "/v1/diag" && req.method === "POST") {
       // Open to anyone who can reach us, so it is rationed: so many posts a
       // minute across every device, so many devices, one body size.
-      const now = Date.now();
-      if (now - diagWindow.at > 60e3) diagWindow = { at: now, count: 0 };
-      if (++diagWindow.count > POSTS_PER_MIN) return send(res, 429, { error: "too many traces" });
-      let raw = "";
-      req.on("data", (chunk) => {
-        raw += chunk;
-        if (raw.length > 64 * 1024) req.destroy();
+      if (!diagAllowed()) return send(res, 429, { error: "too many traces" });
+      return withJson(req, res, 64 * 1024, (body) => {
+        const device = String(body?.device ?? "");
+        if (!/^[a-z0-9]{4,16}$/.test(device) || !Array.isArray(body.lines)) return send(res, 400, { error: "device and lines required" });
+        if (!appendTrace(store.dir, device, body.lines)) return send(res, 429, { error: "no room for another device" });
+        send(res, 200, { ok: true });
       });
-      req.on("error", () => {});
-      req.on("end", () => {
-        try {
-          let body;
-          try {
-            body = JSON.parse(raw);
-          } catch {
-            return send(res, 400, { error: "json body required" });
-          }
-          const device = String(body?.device ?? "");
-          if (!/^[a-z0-9]{4,16}$/.test(device) || !Array.isArray(body.lines)) return send(res, 400, { error: "device and lines required" });
-          if (!appendTrace(store.dir, device, body.lines)) return send(res, 429, { error: "no room for another device" });
-          send(res, 200, { ok: true });
-        } catch (err) {
-          log(`diag failed: ${err.message}`);
-          if (!res.headersSent) send(res, 500, { error: "trace not kept" });
+    }
+    // A phone's kickoff reminders (reminders.js): PUT what it wants, DELETE to stop them.
+    if (path === "/v1/reminders" && reminders && (req.method === "PUT" || req.method === "DELETE")) {
+      if (!remindersAllowed()) return send(res, 429, { error: "too many requests" });
+      return withJson(req, res, 32 * 1024, (body) => {
+        if (req.method === "DELETE") {
+          reminders.forget(body?.token);
+          return send(res, 200, { ok: true });
         }
+        const sub = parseSubscription(body);
+        if (!sub) return send(res, 400, { error: "token required" });
+        if (!reminders.subscribe(sub)) return send(res, 503, { error: "no room for another device" });
+        send(res, 200, { ok: true });
       });
-      return;
     }
     if (path === "/v1/health") {
       // Walks every mirrored file and every photo, so not on every ask.

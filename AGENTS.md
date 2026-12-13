@@ -127,6 +127,10 @@ images from `/v1/img/...` and `/v1/assets/...` which the scoreboard hands it.
 Those requests are also counted, in daily totals that name no one
 (`proxy/src/audience.js`, `docs/analytics.md`), read on a page that only Tailscale
 reaches (127.0.0.1:8789, served on the tailnet at `:8448`).
+An iPhone or iPad that takes kickoff reminders also writes `/v1/reminders`
+(its push token and what it follows, `proxy/src/reminders.js`); the proxy
+pushes them through Apple with the team's push key, kept in
+`~/.config/tvscores/apns/` and never in the repository.
 Rules: polling on a schedule, never per request; per-sport daily budget with a
 reserve; last good cache served with `stale` flags when upstream fails; the
 `/v1/health` endpoint exposes quota use per sport.
@@ -144,6 +148,7 @@ This is the mechanic to preserve; `proxy/src/scheduler.js` owns it and
 | Motorsport calendar | every 6 hours, or every 30 min within 6 h of a session and for 3 h after a qualifying or sprint starts | 1 + one per newly finished race, qualifying or sprint |
 | Portraits | once per athlete, kept a month | background, 25/min |
 | Crests, badges | mirrored once, rechecked every 90 days, served with a year-long header; bump `VERSION` in `proxy/src/images.js` to replace them everywhere | none after the first |
+| Kickoff reminders (`reminders.js`) | every minute, from the games already kept: one 15 to 5 minutes from its start, not yet reminded | no provider call; one push to Apple per device that wants it |
 | TV channels (`broadcasts.js`) | once per UTC day per source and per country (`broadcastCountries`: France, the US, Brazil, one after another), an hour after `dailyRefreshHourUtc` once the schedules are in; a failed source keeps its last answer and retries after 30 min, then hourly | per country 1 TheSportsDB call + 1 XMLTV download: France ~11 MB, US ~7 MB, Brazil ~0.1 MB gzipped |
 
 A **live window** opens 10 minutes before a stored kickoff and closes

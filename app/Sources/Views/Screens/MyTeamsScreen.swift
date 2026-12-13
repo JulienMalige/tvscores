@@ -39,6 +39,9 @@ struct MyTeamsScreen: View {
         #if os(tvOS)
         .onExitCommand(perform: openMenu)
         #else
+        // The viewer's teams in front of them: when reminders mean the most,
+        // leave to send them is asked, once (`PushRegistration`).
+        .task { if !favourites.isEmpty { PushRegistration.shared.ask() } }
         .navigationTitle(Text("myTeams.title"))
         .toolbar {
             if !favourites.isEmpty {

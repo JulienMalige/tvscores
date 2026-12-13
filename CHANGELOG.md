@@ -7,6 +7,16 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+- On the iPhone and iPad, a reminder 15 minutes before each game of My Teams, and before
+  every race of a driver or rider you follow, even with the app closed. A tap on it opens
+  the game. The app asks to send notifications when you star a team, open My Teams, or
+  ring a bell.
+- A bell beside the time of each game to come: lit when its reminder will go. Tap it to
+  silence one game of your teams, or to be reminded of any other game. On a game's page,
+  Remind me does the same.
+- Settings, Reminders, on the iPhone and iPad: a switch to turn them off on that device.
+- On the Apple TV, which shows no notifications, the bells and Remind me appear once your
+  iPhone takes reminders: a bell rung on the television reaches the iPhone.
 
 ## 1.3 builds 73 (Apple TV) and 74 (iPhone and iPad) — 2 December 2026
 - On the iPhone and iPad, the strip's days no longer run under the card's rounded corners:

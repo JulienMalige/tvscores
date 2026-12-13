@@ -60,6 +60,7 @@ private struct MatchRowContent: View {
                 .frame(width: Metrics.matchScore, alignment: .center)
             VStack(spacing: .tv(4)) {
                 StatusLabel(status: event.status, start: event.start, compact: true, sport: event.sport)
+                    .reminderBell(event)
                 if let channels = event.listing(apps) { ChannelsLabel(channels: channels) }
             }
             .frame(maxWidth: .infinity)

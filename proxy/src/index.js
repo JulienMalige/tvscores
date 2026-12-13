@@ -22,6 +22,8 @@ import { createAudienceServer } from "./audience-page.js";
 import { amplitudeCredentials, amplitudeReader } from "./amplitude.js";
 import { amplitudePeople } from "./amplitude-people.js";
 import { ADMIN_ENV, appleDownloads } from "./apple-reports.js";
+import { Reminders } from "./reminders.js";
+import { apnsSender, readPushKey, PUSH } from "./apns.js";
 
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
 const store = new Store(config.cacheDir);
@@ -113,7 +115,17 @@ const broadcasts = new TvChannels({
 const appIcons = new AppIcons({ table: config.channelApps, store, log });
 // How the app is used, in totals, for every copy of it (docs/analytics.md).
 const audience = new Audience({ dir: join(config.cacheDir, "audience"), log });
-const app = createApp({ store, config, photos, images, details, broadcasts, appIcons, audience, activeSports: schedulers.map((s) => s.p.sport), limits, log });
+// Kickoff reminders for the phones that ask (reminders.js), once the push key is in place.
+const pushKey = readPushKey(PUSH.keyDir);
+if (!pushKey) log(`no push key in ${PUSH.keyDir}: reminders are kept, none is sent`);
+const reminders = new Reminders({
+  file: join(config.cacheDir, "reminders.json"),
+  events: () => store.all(),
+  broadcastsFor: (e) => broadcasts.for(e),
+  push: pushKey && apnsSender({ key: pushKey, teamId: PUSH.teamId, topic: PUSH.topic, log }),
+  log,
+});
+const app = createApp({ store, config, photos, images, details, broadcasts, appIcons, audience, reminders, activeSports: schedulers.map((s) => s.p.sport), limits, log });
 // Its page, on a port the tunnel never reaches: Tailscale's serve puts it on the tailnet alone.
 const nameOf = (key) => {
   const [sport, id] = key.split(":");
@@ -141,6 +153,7 @@ app.listen(config.port, config.host, () => {
   appIcons.start(); // after the schedules, like the TV channels; nothing is asked unless an icon is due
   setTimeout(() => broadcasts.start(), 60000); // after the schedules' first pass
   setInterval(() => images.prune(), 12 * 3600e3).unref?.();
+  reminders.start();
 });
 
 for (const sig of ["SIGINT", "SIGTERM"]) {
@@ -150,6 +163,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
     images.stop();
     broadcasts.stop();
     appIcons.stop();
+    reminders.stop();
     store.save();
     audience.save();
     audiencePage.close();

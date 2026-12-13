@@ -12,6 +12,8 @@ import SwiftUI
 ///   moved up or down by holding select on it (builds 36 and 47);
 /// - Where to watch: a checklist of countries — none, one or several;
 /// - Language: the Apple TV's, or one of the app's four.
+/// - Reminders, on an iPhone or an iPad only: the switch for the kickoff
+///   reminders (`RemindersChoiceSection`).
 ///
 /// On an iPhone or an iPad the same lists are pages of a navigation stack,
 /// as the system's own settings are, and Done puts them away.
@@ -30,6 +32,7 @@ struct SettingsScreen: View {
     @State private var leagueChoice = LeagueChoice.shared
     @State private var appChoice = AppChoice.shared
     @State private var usage = UsageChoice.shared
+    @State private var reminders = Reminders.shared
     @State private var language = LanguageChoice.current
     @Environment(\.dismiss) private var dismiss
 
@@ -76,9 +79,10 @@ struct SettingsScreen: View {
             case .top: topList
             case .competitions: CompetitionsChoiceSection(leagues: leagues)
             case .countries: CountriesChoiceSection()
-            case .language: languageList
+            case .language: LanguageChoiceSection(language: $language, systemLanguage: systemLanguage)
             case .apps: AppsChoiceSection(apps: apps)
             case .usage: UsageChoiceSection()
+            case .reminders: RemindersChoiceSection()
             case .openApps: OpenAppsSection(apps: apps)
             }
         }
@@ -91,7 +95,7 @@ struct SettingsScreen: View {
     private static var requested: SettingsPage {
         guard let wanted = LaunchRequest.argument("-TVScoresSettings") else { return .top }
         let asked = ["countries": SettingsPage.countries, "competitions": .competitions, "language": .language, "apps": .apps,
-                     "usage": .usage, "openApps": .openApps][wanted] ?? .top
+                     "usage": .usage, "reminders": .reminders, "openApps": .openApps][wanted] ?? .top
         return asked == .openApps && !Edition.current.hasTesterTools ? .top : asked
     }
 
@@ -163,6 +167,13 @@ struct SettingsScreen: View {
                 LabeledContent("settings.apps") { Text(verbatim: appsShown) }
             }
             .accessibilityIdentifier("settings.apps")
+            #if os(iOS)
+            // A phone's or a tablet's alone: the television shows no notifications.
+            link(.reminders) {
+                LabeledContent("settings.reminders") { Text(UsageChoiceSection.state(reminders.enabled)) }
+            }
+            .accessibilityIdentifier("settings.reminders")
+            #endif
             link(.language) {
                 LabeledContent("settings.language") { Text(verbatim: language.map(LanguageChoice.name) ?? systemLanguage) }
             }
@@ -204,26 +215,6 @@ struct SettingsScreen: View {
     private var shownCount: String {
         let shown = leagues.filter { leagueChoice.isShown(MenuItem.key($0)) }.count
         return String(localized: "settings.shownCount \(shown) \(leagues.count)", bundle: LanguageChoice.bundle)
-    }
-
-    private var languageList: some View {
-        List {
-            ForEach([String?.none] + LanguageChoice.codes.map(Optional.some), id: \.self) { code in
-                Button {
-                    let old = language ?? "system"
-                    LanguageChoice.set(code)
-                    language = code
-                    Analytics.shared.settingChanged("language", from: old, to: code ?? "system")
-                } label: {
-                    HStack {
-                        Text(verbatim: code.map(LanguageChoice.name) ?? systemLanguage)
-                        Spacer()
-                        if language == code { Image(systemName: "checkmark") }
-                    }
-                }
-                .accessibilityIdentifier("settings.language.\(code ?? "system")")
-            }
-        }
     }
 
     /// A row that opens one of the lists: slid in beside the explanation on

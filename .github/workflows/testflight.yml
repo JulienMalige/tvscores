@@ -52,7 +52,7 @@ jobs:
       PLATFORM: ${{ inputs.platform || 'tvos' }}
       SCHEME: ${{ inputs.platform == 'ios' && 'TVScoresiOS' || 'TVScores' }}
       DESTINATION: ${{ inputs.platform == 'ios' && 'generic/platform=iOS' || 'generic/platform=tvOS' }}
-      PROFILE_NAME: ${{ inputs.platform == 'ios' && 'TV Scores iOS App Store 2' || 'TV Scores tvOS App Store 3' }}
+      PROFILE_NAME: ${{ inputs.platform == 'ios' && 'TV Scores iOS App Store 3' || 'TV Scores tvOS App Store 4' }}
     steps:
       - uses: actions/checkout@v4
 

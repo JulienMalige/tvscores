@@ -36,6 +36,7 @@ struct RaceScreen: View {
                 RaceHeaderSection(event: event, series: found?.group.league.name,
                                   now: store.board?.generatedAt ?? .now,
                                   frontRow: classified ? [] : Array((event.startingGrid ?? []).prefix(3)))
+                ReminderPill(event: event, now: store.board?.generatedAt ?? .now)
                 if classified {
                     PodiumSection(results: results)
                     ResultSection(results: results)

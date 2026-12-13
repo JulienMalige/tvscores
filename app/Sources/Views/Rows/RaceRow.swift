@@ -92,6 +92,7 @@ private struct RaceRowContent: View {
             } else if shown.isEmpty {
                 caption(String(localized: "session.race", bundle: LanguageChoice.bundle))
                 StatusLabel(status: event.status, start: event.start)
+                    .reminderBell(event)
                 if let channels = event.channelList { ChannelsLabel(channels: channels) }
             } else {
                 ForEach(shown) { session in

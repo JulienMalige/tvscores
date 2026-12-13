@@ -45,6 +45,7 @@ struct SplitMenu: View {
         }
         .onChange(of: store.leagues.count) { _, _ in
             openRequested()
+            openReminded()
             // A competition gone from the list leaves nothing to show: back to Home.
             if case .league(let key) = selection, league(key) == nil { selection = .home }
             opened.removeAll { item in
@@ -52,6 +53,9 @@ struct SplitMenu: View {
                 return league(key) == nil
             }
         }
+        // A reminder tapped: its game, once the board that holds it is in.
+        .onChange(of: Reminders.shared.opening) { _, _ in openReminded() }
+        .onChange(of: store.ready) { _, _ in openReminded() }
         // A new row of the menu is a new page, with nothing pushed over it.
         .onChange(of: selection) { _, new in
             opened = []
@@ -170,6 +174,16 @@ struct SplitMenu: View {
         leagueDays[key] = day
         opened.append(.league(key))
         Analytics.shared.competitionOpened(key, day: day, from: "home")
+    }
+
+    /// The game of the reminder the viewer tapped, over whatever page is up.
+    private func openReminded() {
+        guard store.ready, let id = Reminders.shared.opening, let hit = store.board?.find(id) else { return }
+        Reminders.shared.opening = nil
+        settingsOpen = false
+        choosingTeams = false
+        game = hit.event
+        Analytics.shared.gameOpened(hit.event, board: store.board, from: "reminder")
     }
 
     /// `-TVScoresLeague f1` opens that competition, `-TVScoresGame final`

@@ -46,6 +46,7 @@ struct GameScreen: View {
         ScrollView {
             VStack(spacing: Metrics.gameGap) {
                 GameHeaderSection(event: event, competition: competition, records: detail?.records)
+                ReminderPill(event: event, now: store.board?.generatedAt ?? .now)
                 // Right under the score, before the statistics: where to watch is what the page is
                 // opened for (Julien, build 33), and after the whistle the app has the replay.
                 let cards = event.watchCards(store.board?.apps)

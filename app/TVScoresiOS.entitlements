@@ -7,5 +7,12 @@
 	     The same bundle id as the television's, so the same store. -->
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<!-- Kickoff reminders, pushed by the proxy through Apple's push service
+	     (docs/roadmap.md §4). Production: every signed build is TestFlight's
+	     or the App Store's, which take their pushes from Apple's production
+	     service; the App ID has Push Notifications and the profile carries it
+	     (docs/release.md). -->
+	<key>aps-environment</key>
+	<string>production</string>
 </dict>
 </plist>

@@ -21,6 +21,8 @@ Node 22, no npm dependencies; the image mirror calls `python3` with Pillow to sh
 | `GET /v1/health` | uptime, cached event count, image-mirror totals, and per-sport quota: `used / limit / remaining`, last success, last error |
 | `GET /v1/event?id=<event id>` | one game's page for football, NFL and NBA: score by period, a trimmed set of statistics, goals and cards, venue, both records from the tables. Fetched when asked, held 12 h once final and 1 min otherwise |
 | `GET /`, `/privacy`, `/support` | the app's website (`site/`, `src/site.js`): each sends the visitor to its language, `/en/`, `/fr/privacy`, `/pt/support`… (en, fr, pt, es). Every path outside `/v1/` is the site's; a wrong one is its 404 page |
+| `PUT /v1/reminders` | an iPhone's or iPad's kickoff reminders (`src/reminders.js`): `{ token, follow, on, off, countries }`, its push token, the keys it follows, the games it rang the bell on and those it silenced, and the countries whose channel a reminder names. Kept in `reminders.json` under the cache directory, readable by the proxy alone. Each minute a game or race 15 minutes from its start goes to the devices that want it, through Apple's push service (`src/apns.js`) with the team's push key from `~/.config/tvscores/apns/`; the words are the app's (`loc-key`), in the device's language |
+| `DELETE /v1/reminders` | `{ token }`: reminders off on that device, which is forgotten. Apple calling a device gone, or six months without a word from it, forgets it too |
 | `POST /v1/diag` | a television's trace — focus moves, menu selection, refreshes — appended to `traces/<device>.log` under the cache directory, capped at 512 KB per device. Anonymous device id, no personal data; the only way to watch a real Apple TV without a Mac |
 
 Responses carry `Cache-Control: public, max-age=30`. The server also accepts the
@@ -85,7 +87,9 @@ app already draws.
 
 `~/.local/state/tvscores/` holds **cache**, never committed and safe to delete:
 `store.json` for events, standings, resolved portrait URLs and the matched TV channels per country, and `images/`
-for the mirror below. Losing it costs one refetch, nothing else.
+for the mirror below. Losing it costs one refetch, nothing else. One file there is
+not a cache: `reminders.json`, the phones' reminders. Losing it costs each phone its
+reminders until it next opens the app and sends them again.
 
 ## The image mirror
 
@@ -152,7 +156,8 @@ holds that logic and its tests.
 ## Running
 
 ```bash
-# keys: files under ~/.config/tvscores/ (thesportsdb.key, ocblacktop.key, livetennisapi.key)
+# keys: files under ~/.config/tvscores/ (thesportsdb.key, ocblacktop.key, livetennisapi.key,
+# and the push key for the reminders, apns/AuthKey_<KEY ID>.p8)
 npm start                      # http://127.0.0.1:8787
 ./deploy/install.sh            # systemd --user service
 journalctl --user -u tvscores-proxy -f

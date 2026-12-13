@@ -32,6 +32,12 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 - Sub-status under the clock in a dimmer type: drive info for NFL, could be
   scorer or half for football. Optional in the MVP.
 - Small marker beside the score of the side in possession while live.
+- A bell right after the kickoff time of a game to come (2026-12-13, the
+  kickoff reminders): lit (filled, white) when its reminder goes, hollow and
+  dim on a phone for any other game, and drawn outside the row's layout so
+  the time stays centred between the two sides. A tap turns it over. On the
+  television the rows show only lit bells, and the game's page carries the
+  "Remind me" pill under its header.
 
 ## Non-team sports
 

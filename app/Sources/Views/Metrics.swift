@@ -154,6 +154,11 @@ enum Metrics {
     /// A list's league heading, in from the panel's edge: clear of its
     /// rounded corner (radius 48) and in line with the crests under it.
     static let leagueHeadingInset: CGFloat = .tv(24)
+    /// The bell beside a game's time (`ReminderBell`): its glyph, the
+    /// square a finger taps on a phone, and its gap from the time.
+    static let bellGlyph: CGFloat = .tv(26, phone: 14)
+    static let bellTap: CGFloat = .tv(40, phone: 36)
+    static let bellGap: CGFloat = .tv(4, phone: 0)
     /// A pill of a switch, the size of the Apple TV app's season pills.
     static let pillInsetV: CGFloat = .tv(10)
     static let pillInsetH: CGFloat = .tv(26)

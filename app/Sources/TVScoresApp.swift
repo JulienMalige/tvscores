@@ -11,9 +11,15 @@ struct TVScoresApp: App {
         if SettingsSync.usesCloud() { SettingsSync.shared.start() }
         UsageChoice.resetIfAsked()
         Favourites.prepareIfAsked()
+        Reminders.resetIfAsked()
         // A viewer who said yes to sharing is counted from launch (docs/analytics.md).
         Analytics.shared.launch()
     }
+
+    #if os(iOS)
+    /// The push token and the reminders themselves (`PushRegistration`).
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
 
     /// Read here so a new choice in Settings rebuilds the screens in it at once.
     @AppStorage("appLanguage") private var language: String?

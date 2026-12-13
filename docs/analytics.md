@@ -265,6 +265,22 @@ read 2026-11-14):
 The App Store page then reads "Data Linked to You" with those types, and no
 "Data Used to Track You".
 
+**Kickoff reminders (version 1.3, 2026-12-13).** An iPhone or iPad that
+allows the app's notifications sends the proxy its push token, the keys of
+the sides it follows, the games whose bell it rang or silenced, and its
+channel countries (`proxy/src/reminders.js`). The proxy keeps them to send
+the reminders and for nothing else, so the purpose is **App Functionality**,
+added to two rows above:
+
+| Data type | What it is here | Purpose | Linked | Tracking |
+|---|---|---|---|---|
+| Identifiers, Device ID | also the push token Apple gives the device | Analytics, App Functionality | yes | no |
+| Usage Data, Other Usage Data | also the followed sides, the bells, the channel countries, kept on the proxy | Analytics, App Functionality | yes | no |
+
+The token names the device to Apple alone and is joined to nothing in
+Amplitude; it is counted as linked all the same, by the rule above that
+personal data in law is linked.
+
 ## Still open
 
 - The App Privacy form is Julien's to fill, with the answers above.

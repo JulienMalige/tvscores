@@ -108,3 +108,19 @@ https://claude.ai/artifact/FfxPac3PNtchfCokUQmobv).
   push token and favourites kept on the proxy, and the privacy pages and
   App Privacy rewritten. tvOS shows no notifications; the TV's favourites
   reach the iPhone through iCloud.
+- Reminders, built 2026-12-13 for version 1.3 (Julien: "Let's add an option
+  to be notify by push 15 min before starting. By default only for my
+  sports"; the design below, "Ok"):
+  - on by default for every game of My Teams, and every race of a followed
+    driver's or rider's series, 15 minutes before the start;
+  - a bell beside the time of each game to come: lit when its reminder goes;
+    a tap silences a game of My Teams or rings any other game (on the
+    television, the game's page rings it, and the rows show only lit bells,
+    once a phone of the same iCloud takes reminders);
+  - Settings, Reminders: one switch per iPhone or iPad;
+  - leave to notify asked at the first star, at My Teams with teams in it,
+    at a bell rung on, or at the switch, never at a bare launch;
+  - the push says "PSG – Marseille" over "Starts in 15 min · Ligue 1 ·
+    Canal+" in the device's language, and a tap opens the game.
+  Left for later unless asked: a switch per team, and a choice of 5, 15 or
+  30 minutes.
