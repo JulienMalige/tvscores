@@ -7,6 +7,8 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+
+## 1.3 build 76 — 13 December 2026
 - On the iPhone and iPad, a reminder 15 minutes before each game of My Teams, and before
   every race of a driver or rider you follow, even with the app closed. A tap on it opens
   the game. The app asks to send notifications when you star a team, open My Teams, or
