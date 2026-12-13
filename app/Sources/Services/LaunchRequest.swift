@@ -40,18 +40,22 @@ enum LaunchRequest {
 
     /// "final" or "final:football": a state, and the sport to take it from;
     /// then "tv", a game with channels, or a competition's id, a game of that
-    /// competition: "scheduled:nfl:tv", "final:football:4328".
+    /// competition: "scheduled:nfl:tv", "final:football:4328". A scheduled
+    /// game still to come by the board's clock goes before one whose time
+    /// has gone by while the feed still calls it scheduled: the live
+    /// pictures are taken at any hour, and a game under way has no bell.
     static func game(_ wanted: String, in board: Scoreboard) -> Event? {
         let games = Day.allCases.flatMap { board.groups(for: $0) }
             .flatMap { group in group.events.map { (league: group.league.id.raw, event: $0) } }
         for choice in wanted.split(separator: "|") {
             let parts = choice.split(separator: ":").map(String.init)
-            let hit = games.first { g in
+            let hits = games.filter { g in
                 g.event.kind == .match && g.event.status.state.rawValue == parts.first
                     && (parts.count < 2 || g.event.sport == parts[1])
                     && parts.dropFirst(2).allSatisfy { $0 == "tv" ? g.event.channelList != nil : g.league == $0 }
             }
-            if let hit { return hit.event }
+            let toCome = hits.first { $0.event.status.state != .scheduled || $0.event.start > board.generatedAt }
+            if let hit = toCome ?? hits.first { return hit.event }
         }
         return nil
     }

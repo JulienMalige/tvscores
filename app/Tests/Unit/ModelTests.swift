@@ -220,6 +220,13 @@ struct ModelTests {
         #expect(LaunchRequest.game("scheduled:nfl:4328", in: board) == nil, "the NFL's games are not the Premier League's")
         #expect(LaunchRequest.game("final:cricket", in: board) == nil)
 
+        // Past the first game's kickoff, which the feed still calls scheduled: the next one.
+        var later = try #require(try JSONSerialization.jsonObject(with: Self.sample("sample-scoreboard")) as? [String: Any])
+        later["generatedAt"] = "2026-09-18T01:00:00.000Z"
+        let lagging = try ScoreboardDecoder.make().decode(Scoreboard.self, from: JSONSerialization.data(withJSONObject: later))
+        let toCome = try #require(LaunchRequest.game("scheduled:nfl", in: lagging))
+        #expect(toCome.start > lagging.generatedAt, "a game still to come, not one under way")
+
         let races = try ScoreboardDecoder.make().decode(Scoreboard.self, from: Self.sample("sample-race"))
         let raced = try #require(LaunchRequest.race("nascar|f1", in: races), "no NASCAR: the Formula 1 weekend")
         #expect(raced.sport == "f1" && !(raced.results ?? []).isEmpty, "the one with a result")
