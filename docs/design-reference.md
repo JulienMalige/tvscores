@@ -35,9 +35,12 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 - A bell right after the kickoff time of a game to come (2026-12-13, the
   kickoff reminders): lit (filled, white) when its reminder goes, hollow and
   dim on a phone for any other game, and drawn outside the row's layout so
-  the time stays centred between the two sides. A tap turns it over. On the
-  television the rows show only lit bells, and the game's page carries the
-  "Remind me" pill under its header.
+  the time stays centred between the two sides. On a phone's game row, whose
+  middle is no wider than "10:20 PM", it sits under the time and the
+  channel instead: beside the time it covered the sides' records (CI's
+  iPhone pictures, 2026-12-13). A tap turns it over. On the television the
+  rows show only lit bells, and the game's page carries the "Remind me" pill
+  under its header.
 
 ## Non-team sports
 

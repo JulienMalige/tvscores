@@ -60,8 +60,14 @@ private struct MatchRowContent: View {
                 .frame(width: Metrics.matchScore, alignment: .center)
             VStack(spacing: .tv(4)) {
                 StatusLabel(status: event.status, start: event.start, compact: true, sport: event.sport)
+                    #if os(tvOS)
                     .reminderBell(event)
+                    #endif
                 if let channels = event.listing(apps) { ChannelsLabel(channels: channels) }
+                #if os(iOS)
+                // A phone's middle is no wider than the time: the bell goes under it.
+                ReminderBell(event: event, under: true)
+                #endif
             }
             .frame(maxWidth: .infinity)
             middle(event.score?.away, record: event.records?.away, winner: winner == .away)

@@ -4,10 +4,13 @@ import SwiftUI
 /// when its reminder goes, a game of My Teams or one rung for; on a phone,
 /// hollow on any other game to come, and a tap turns it over. Drawn over
 /// the row's middle, after the time, so the time stays centred between
-/// the two sides. The television's rows show only the lit bell: the
-/// remote rings it on the game's page.
+/// the two sides; under the time and the channel on a phone's game row,
+/// whose middle is no wider than its time. The television's rows show
+/// only the lit bell: the remote rings it on the game's page.
 struct ReminderBell: View {
     let event: Event
+    /// Under the time: no taller than its glyph, though a finger still finds it.
+    var under = false
     private let reminders = Reminders.shared
     /// The board's clock: a bundled board's games are still to come in its own time.
     @Environment(\.boardNow) private var boardNow
@@ -42,8 +45,8 @@ struct ReminderBell: View {
         Image(systemName: on ? "bell.fill" : "bell")
             .font(.system(size: Metrics.bellGlyph, weight: .semibold))
             .foregroundStyle(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-            .frame(width: Metrics.bellTap, height: Metrics.bellTap)
-            .contentShape(Rectangle())
+            .frame(width: Metrics.bellTap, height: under ? nil : Metrics.bellTap)
+            .contentShape(Rectangle().inset(by: under ? -Metrics.bellReach : 0))
     }
 }
 
