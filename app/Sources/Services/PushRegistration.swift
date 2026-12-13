@@ -35,10 +35,15 @@ final class PushRegistration {
     private static let refresh: TimeInterval = 86400
 
     /// Where the proxy is; nil for a launch that must not reach it.
-    private let base: URL? = {
-        guard !Analytics.isSimulator, SettingsSync.usesCloud(), case .remote(let url) = ScoreboardSource.resolve() else { return nil }
-        return url
-    }()
+    private let base: URL?
+
+    init() {
+        if !Analytics.isSimulator, SettingsSync.usesCloud(), case .remote(let url) = ScoreboardSource.resolve() {
+            base = url
+        } else {
+            base = nil
+        }
+    }
 
     var allowed: Bool { [.authorized, .provisional, .ephemeral].contains(authorization) }
 

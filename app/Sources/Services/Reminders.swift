@@ -66,10 +66,11 @@ final class Reminders {
     @ObservationIgnored private let cloud: NSUbiquitousKeyValueStore?
     @ObservationIgnored private let favourites: Favourites
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = nil, favourites: Favourites = .shared, now: Date = .now) {
+    /// `favourites`: the viewer's, unless a test hands in its own.
+    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = nil, favourites: Favourites? = nil, now: Date = .now) {
         self.defaults = defaults
         self.cloud = cloud
-        self.favourites = favourites
+        self.favourites = favourites ?? .shared
         let kept = (defaults.dictionary(forKey: Self.choicesKey) ?? [:]).compactMapValues(Choice.init)
         choices = kept
         enabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true

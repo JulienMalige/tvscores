@@ -23,17 +23,20 @@ struct ReminderBell: View {
                 glyph(on)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(on ? "reminder.set" : "reminder.add"))
+            .accessibilityLabel(Text(Self.said(on)))
             .accessibilityIdentifier("bell.\(event.id)")
             #else
             if on {
                 glyph(on)
-                    .accessibilityLabel(Text("reminder.set"))
+                    .accessibilityLabel(Text(Self.said(on)))
                     .accessibilityIdentifier("bell.\(event.id)")
             }
             #endif
         }
     }
+
+    /// "Reminder set" or "Remind me": what the bell says, here and on the page's pill.
+    static func said(_ on: Bool) -> LocalizedStringKey { on ? "reminder.set" : "reminder.add" }
 
     private func glyph(_ on: Bool) -> some View {
         Image(systemName: on ? "bell.fill" : "bell")
@@ -77,7 +80,7 @@ struct ReminderPill: View {
             }
             .buttonStyle(QuietButtonStyle())
             .accessibilityIdentifier("reminder.pill")
-            .accessibilityValue(Text(on ? "settings.on" : "settings.off"))
+            .accessibilityValue(Text(UsageChoiceSection.state(on)))
         }
     }
 }
@@ -87,7 +90,7 @@ private struct PillLabel: View {
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        Label(on ? "reminder.set" : "reminder.add", systemImage: on ? "bell.fill" : "bell")
+        Label(ReminderBell.said(on), systemImage: on ? "bell.fill" : "bell")
             .font(.callout.weight(.semibold))
             .padding(.vertical, Metrics.pillInsetV)
             .padding(.horizontal, Metrics.pillInsetH)
