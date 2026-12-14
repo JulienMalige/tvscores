@@ -8,7 +8,7 @@ notes when a version ships.
 
 ## Unreleased
 
-## 1.3 build 78 — 14 December 2026
+## 1.3 builds 78 (Apple TV) and 77 (iPhone and iPad) — 14 December 2026
 - On the iPhone and iPad, a bell lights only when its reminder can come: notifications allowed
   for TV Scores on that device, or another of your phones taking reminders. Until then, tapping a
   bell asks for them; if they were turned off, it offers to open Settings, and the game you tapped
