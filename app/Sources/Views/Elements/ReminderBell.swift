@@ -3,8 +3,9 @@ import SwiftUI
 /// The bell beside a game's time (Julien, 2026-12-13; `Reminders`): lit
 /// when its reminder goes, a game of My Teams or one rung for; on a phone,
 /// hollow on any other game to come, and a tap turns it over. A phone
-/// lights none before notifications are allowed: a tap asks for them, or
-/// shows the way to iOS's settings (`Reminders.Leave`). Drawn over
+/// lights none before notifications are allowed, unless another phone of
+/// the viewer's takes reminders: a tap asks for them, or shows the way to
+/// iOS's settings (`Reminders.Leave`). Drawn over
 /// the row's middle, after the time, so the time stays centred between
 /// the two sides; under the time and the channel on a phone's game row,
 /// whose middle is no wider than its time. The television's rows show
@@ -116,7 +117,10 @@ extension View {
     /// Notifications refused, and iOS asks no more: the way to its settings.
     func notificationsOff(isPresented: Binding<Bool>) -> some View {
         alert("settings.remindersDenied", isPresented: isPresented) {
-            Button("settings.openSystemSettings") { PushRegistration.openSettings() }
+            Button("settings.openSystemSettings") {
+                PushRegistration.openSettings()
+                PushRegistration.shared.watchForLeave()
+            }
             Button("reminder.cancel", role: .cancel) { PushRegistration.shared.awaitingLeave = nil }
         }
     }

@@ -10,9 +10,10 @@ import UserNotifications
 ///
 /// Leave is asked when it means something: the first time a team is
 /// starred, when My Teams opens with teams in it, at each tap on a bell
-/// before it is given (`Reminders.Leave`: no bell is lit until then, and
-/// once iOS may ask no more a tap shows the way to its settings), or when
-/// Settings' switch is turned on; never at a bare launch.
+/// before it is given (`Reminders.Leave`: no bell is lit until then,
+/// unless another phone of the viewer's takes reminders, and once iOS may
+/// ask no more a tap shows the way to its settings), or when Settings'
+/// switch is turned on; never at a bare launch.
 ///
 /// Nothing is asked or registered from the simulator or a launch that
 /// sets its own choices (the flows, CI's pictures).
@@ -55,7 +56,7 @@ final class PushRegistration {
     }
 
     /// Whether another phone of the viewer's takes reminders.
-    var elsewhere: Bool { Reminders.shared.othersListen(besides: Self.entry) }
+    var elsewhere: Bool { Reminders.shared.othersListen(besides: Self.entry, token: token) }
 
     /// A moment that calls for reminders: leave is asked once, if not given yet.
     func ask() {
@@ -94,6 +95,20 @@ final class PushRegistration {
     /// iOS's settings for the app's notifications.
     static func openSettings() {
         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+    }
+
+    /// Sent to Settings for a game's bell: what iOS allows is read again
+    /// every few seconds for five minutes, or until the game is set, since
+    /// Settings open beside the app on an iPad may never make it active
+    /// again (code review, 2026-12-14).
+    func watchForLeave() {
+        Task {
+            for _ in 0..<150 {
+                try? await Task.sleep(for: .seconds(2))
+                guard awaitingLeave != nil else { return }
+                await refreshAuthorization()
+            }
+        }
     }
 
     /// The viewer may have changed it in the system's settings while away.

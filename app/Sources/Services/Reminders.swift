@@ -139,15 +139,26 @@ final class Reminders {
     /// This phone's entry, named by the device's own id for the app (which
     /// a backup does not carry to another phone), nil once it takes
     /// reminders no more. Written again when it changes, and once a day so
-    /// it is not taken for gone.
-    func listen(_ phone: Phone?, as id: String) {
-        guard let cloud else { return }
+    /// it is not taken for gone. An entry with its token under another name
+    /// is this phone's own from before the app was deleted and installed
+    /// again, which gives it a new id for the app: that one goes. Whether
+    /// iCloud held an entry with this token, which the proxy may hold too.
+    @discardableResult
+    func listen(_ phone: Phone?, as id: String, token: String) -> Bool {
+        guard let cloud else { return false }
         let entry = Self.phonePrefix + id, was = phones[entry]
+        let earlier = Array(phones.filter { $0.key != entry && $0.value.token == token }.keys)
+        for key in earlier {
+            phones[key] = nil
+            cloud.removeObject(forKey: key)
+        }
+        let held = !earlier.isEmpty || was?.token == token
         if let phone, let was, was.token == phone.token, was.countries == phone.countries, was.names == phone.names,
-           phone.at.timeIntervalSince(was.at) < 86400 { return }
-        guard phone != nil || was != nil else { return }
+           phone.at.timeIntervalSince(was.at) < 86400 { return held }
+        guard phone != nil || was != nil else { return held }
         phones[entry] = phone
         if let phone { cloud.set(phone.plist, forKey: entry) } else { cloud.removeObject(forKey: entry) }
+        return held
     }
 
     /// Whether this phone's entry is in iCloud.
@@ -155,11 +166,15 @@ final class Reminders {
 
     /// Whether another phone of the viewer's takes reminders: a bell rung
     /// here reaches it through iCloud, whatever this device's own leave.
-    func othersListen(besides id: String?) -> Bool { Self.othersListen(phones.keys, besides: id) }
+    func othersListen(besides id: String?, token: String?) -> Bool {
+        Self.othersListen(phones.mapValues(\.token), besides: id, token: token)
+    }
 
-    /// The same, from the iCloud keys of the phones' entries.
-    static func othersListen(_ entries: some Sequence<String>, besides id: String?) -> Bool {
-        entries.contains { $0 != phonePrefix + (id ?? "") }
+    /// The same, from the phones' entries, iCloud key to token. One under
+    /// this device's name, or with its token (left by an earlier install
+    /// of the app on it), is not another phone.
+    static func othersListen(_ entries: [String: String], besides id: String?, token: String?) -> Bool {
+        entries.contains { $0.key != phonePrefix + (id ?? "") && $0.value != token }
     }
 
     /// A phone the proxy says Apple called gone: the app has left it.

@@ -13,9 +13,9 @@ import UIKit
 /// entry any of their devices, the television first, sends that phone's
 /// reminders anew when a bell is rung or a team starred there (`PATCH`), so
 /// the change counts though the phone's app sleeps. The proxy takes a
-/// `PATCH` only for a phone that subscribed itself, and answers 410 for one
-/// whose app Apple called gone, which lets its entry go until the phone
-/// itself asks again.
+/// `PATCH` only for a phone that subscribed itself: it answers 404 for one
+/// it does not hold, and 410 for one whose app Apple called gone, and
+/// either lets the entry go until the phone itself asks again.
 ///
 /// Each sends what its own iCloud shows, once iCloud has had its chance at
 /// launch; what failed is tried again, waiting longer each time. Nothing is
@@ -130,8 +130,8 @@ final class ReminderSync {
         for phone in reminders.phones.values where phone.token != mine {
             let body = reminders.subscription(token: phone.token, countries: phone.countries, names: phone.names)
             switch await send(body, method: "PATCH") {
-            case 200?, 404?: break
-            case 410?: reminders.letGo(phoneWith: phone.token)
+            case 200?: break
+            case 404?, 410?: reminders.letGo(phoneWith: phone.token)
             default: failed = true
             }
         }
@@ -146,8 +146,8 @@ final class ReminderSync {
               let entry = PushRegistration.entry else { return (nil, true) }
         let reminders = Reminders.shared
         guard reminders.enabled, PushRegistration.shared.allowed else {
-            reminders.listen(nil, as: entry)
-            return (token, await forget(token))
+            let held = reminders.listen(nil, as: entry, token: token)
+            return (token, await forget(token, held: held))
         }
         let phone = Reminders.Phone(token: token, countries: ChannelChoice.shared.countries, names: CompetitionName.translated, at: .now)
         let body = reminders.subscription(token: token, countries: phone.countries, names: phone.names)
@@ -155,14 +155,15 @@ final class ReminderSync {
         // gone): told again, whatever went before.
         guard await send(body, method: "PUT", always: !reminders.hasPhone(entry)) == 200 else { return (token, false) }
         defaults.removeObject(forKey: Self.forgettingKey)
-        reminders.listen(phone, as: entry)
+        reminders.listen(phone, as: entry, token: token)
         return (token, true)
     }
 
     /// Reminders off here: the proxy is asked to forget this phone, if it
-    /// may hold it, until it has answered.
-    private func forget(_ token: String) async -> Bool {
-        guard let base, ledger.holds(token) || defaults.string(forKey: Self.forgettingKey) == token else { return true }
+    /// may hold it (`held`: iCloud had its entry, an earlier install's
+    /// maybe), until it has answered.
+    private func forget(_ token: String, held: Bool) async -> Bool {
+        guard let base, held || ledger.holds(token) || defaults.string(forKey: Self.forgettingKey) == token else { return true }
         defaults.set(token, forKey: Self.forgettingKey)
         ledger.forgot(token)
         var request = ScoreboardStore.request(base.appending(path: "v1/reminders"))

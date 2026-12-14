@@ -129,11 +129,13 @@ struct RemindersTests {
         #expect(!Reminders.lit(reminding: false, leave: .refused, elsewhere: true))
         #expect(Reminders.tap(.refused, elsewhere: true) == .turn, "set for that phone, no word about Settings")
         #expect(Reminders.tap(.unasked, elsewhere: true) == .turn)
-        // Its own entry is not another phone; nor is none at all.
-        #expect(Reminders.othersListen(["remind.device.A", "remind.device.B"], besides: "A"))
-        #expect(!Reminders.othersListen(["remind.device.A"], besides: "A"))
-        #expect(!Reminders.othersListen([String](), besides: "A"))
-        #expect(Reminders.othersListen(["remind.device.A"], besides: nil))
+        // Its own entry is not another phone, nor one with its token (an
+        // earlier install of the app on it), nor none at all.
+        #expect(Reminders.othersListen(["remind.device.A": "a", "remind.device.B": "b"], besides: "A", token: "a"))
+        #expect(!Reminders.othersListen(["remind.device.A": "a"], besides: "A", token: "a"))
+        #expect(!Reminders.othersListen(["remind.device.B": "a"], besides: "A", token: "a"), "deleted and installed again")
+        #expect(!Reminders.othersListen([:], besides: "A", token: "a"))
+        #expect(Reminders.othersListen(["remind.device.A": "a"], besides: nil, token: nil))
     }
 
     @Test("a reset launch forgets the bells and turns the switch back on")
