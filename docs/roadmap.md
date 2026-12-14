@@ -125,7 +125,9 @@ https://claude.ai/artifact/FfxPac3PNtchfCokUQmobv).
     proxy takes a `PATCH` only for a phone that subscribed itself, so a
     phone that turned reminders off stays off (code review, 2026-12-13);
   - leave to notify asked at the first star, at My Teams with teams in it,
-    at a bell rung on, or at the switch, never at a bare launch;
+    at the switch, or at any tap on a bell before it is given, never at a
+    bare launch; no bell is lit until it is, and once iOS asks no more a
+    tap offers Settings (Julien, 2026-12-14);
   - the push says "PSG – Marseille" over "Starts in 15 min · Ligue 1 ·
     Canal+" in the device's language, and a tap opens the game.
   Left for later unless asked: a switch per team, and a choice of 5, 15 or

@@ -111,6 +111,17 @@ struct RemindersTests {
         #expect(!reminders.shows(try Self.game("1", home: "Paris Saint-Germain"), now: Self.now))
     }
 
+    @Test("a phone lights a bell only with leave to notify; a tap turns it over then, asks before, and shows the way to Settings once iOS asks no more")
+    func leave() {
+        #expect(Reminders.lit(reminding: true, leave: .given))
+        #expect(!Reminders.lit(reminding: false, leave: .given))
+        #expect(!Reminders.lit(reminding: true, leave: .unasked), "no reminder can come yet")
+        #expect(!Reminders.lit(reminding: true, leave: .refused))
+        #expect(Reminders.tap(.given) == .turn)
+        #expect(Reminders.tap(.unasked) == .ask, "at each tap, while iOS may still ask")
+        #expect(Reminders.tap(.refused) == .explain)
+    }
+
     @Test("a reset launch forgets the bells and turns the switch back on")
     func resetForgets() throws {
         let (reminders, favourites, defaults) = Self.setUp()

@@ -32,9 +32,10 @@ final class Reminders {
     static let phoneKeep: TimeInterval = 180 * 86400
     /// A choice outlives its game by this much, then goes.
     static let keep: TimeInterval = 86400
-    /// `-TVScoresReminders`: a television that behaves as if a phone took
-    /// them, for the flows and CI's pictures.
-    private static let asIfListening = ProcessInfo.processInfo.arguments.contains("-TVScoresReminders")
+    /// `-TVScoresReminders`, for the flows and CI's pictures: a television
+    /// that behaves as if a phone took them, a phone as if notifications
+    /// were allowed (`PushRegistration.leave`).
+    static let asIfListening = ProcessInfo.processInfo.arguments.contains("-TVScoresReminders")
 
     /// Game id → the bell rung on it.
     private(set) var choices: [String: Choice]

@@ -117,10 +117,12 @@ jobs:
           demo my-teams-empty-en -TVScoresReset -TVScoresTab today -TVScoresMyTeams -AppleLanguages "(en)"
           live my-teams-home-fr -TVScoresReset -TVScoresFollow "football:paris-saint-germain,rugby:stade-toulousain,nba:boston-celtics,f1:k-antonelli" -TVScoresTab today -AppleLanguages "(fr)" -AppleLocale fr_FR
           # Kickoff reminders (docs/roadmap.md §4): the bells on Home's games
-          # to come, lit for the followed; a game's page with Remind me; and
-          # Settings' page.
-          remind=(-TVScoresReset -TVScoresFollow "football:paris-saint-germain,nfl:buffalo-bills,nba:boston-celtics,football:flamengo")
+          # to come, lit for the followed as once notifications are allowed
+          # (-TVScoresReminders), and none lit before; a game's page with
+          # Remind me; and Settings' page.
+          remind=(-TVScoresReset -TVScoresReminders -TVScoresFollow "football:paris-saint-germain,nfl:buffalo-bills,nba:boston-celtics,football:flamengo")
           live reminders-home-en "${remind[@]}" -TVScoresTab today -AppleLanguages "(en)"
+          live reminders-unasked-en -TVScoresReset -TVScoresFollow "football:paris-saint-germain,nfl:buffalo-bills,nba:boston-celtics,football:flamengo" -TVScoresTab today -AppleLanguages "(en)"
           live reminders-game-en "${remind[@]}" -TVScoresTab today -TVScoresGame "scheduled:nfl|scheduled:football|scheduled:nba" -AppleLanguages "(en)"
           shoot "$PHONE" settings-reminders-fr 12 -TVScoresDemo -TVScoresTab today -TVScoresSettings reminders -AppleLanguages "(fr)"
           IPAD=$(device '^iPad Pro 13')

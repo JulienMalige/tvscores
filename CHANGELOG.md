@@ -7,6 +7,8 @@ build's "What to Test" note, and the same words become the store's release
 notes when a version ships.
 
 ## Unreleased
+- On the iPhone and iPad, a bell lights only once notifications are allowed for TV Scores. Until
+  then, tapping a bell asks for them; if they were turned off, it offers to open Settings.
 
 ## 1.3 builds 76 (Apple TV) and 75 (iPhone and iPad) — 13 December 2026
 - On the iPhone and iPad, a reminder 15 minutes before each game of My Teams, and before

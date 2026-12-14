@@ -2,7 +2,9 @@ import SwiftUI
 
 /// The bell beside a game's time (Julien, 2026-12-13; `Reminders`): lit
 /// when its reminder goes, a game of My Teams or one rung for; on a phone,
-/// hollow on any other game to come, and a tap turns it over. Drawn over
+/// hollow on any other game to come, and a tap turns it over. A phone
+/// lights none before notifications are allowed: a tap asks for them, or
+/// shows the way to iOS's settings (`Reminders.Leave`). Drawn over
 /// the row's middle, after the time, so the time stays centred between
 /// the two sides; under the time and the channel on a phone's game row,
 /// whose middle is no wider than its time. The television's rows show
@@ -14,20 +16,24 @@ struct ReminderBell: View {
     private let reminders = Reminders.shared
     /// The board's clock: a bundled board's games are still to come in its own time.
     @Environment(\.boardNow) private var boardNow
+    #if os(iOS)
+    /// Notifications refused: the way to iOS's settings, over the board.
+    @State private var explaining = false
+    #endif
 
     var body: some View {
         if reminders.shows(event, now: boardNow ?? .now) {
-            let on = reminders.isReminding(event)
+            let on = Self.lit(event)
             #if os(iOS)
             Button {
-                reminders.ring(event)
-                if !on { PushRegistration.shared.ask() }
+                explaining = PushRegistration.shared.tapped(event)
             } label: {
                 glyph(on)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(Self.said(on)))
             .accessibilityIdentifier("bell.\(event.id)")
+            .notificationsOff(isPresented: $explaining)
             #else
             if on {
                 glyph(on)
@@ -40,6 +46,15 @@ struct ReminderBell: View {
 
     /// "Reminder set" or "Remind me": what the bell says, here and on the page's pill.
     static func said(_ on: Bool) -> LocalizedStringKey { on ? "reminder.set" : "reminder.add" }
+
+    /// Whether the game's bell is lit: its reminder will come.
+    static func lit(_ event: Event) -> Bool {
+        #if os(iOS)
+        return Reminders.lit(reminding: Reminders.shared.isReminding(event), leave: PushRegistration.shared.leave)
+        #else
+        return Reminders.shared.isReminding(event)
+        #endif
+    }
 
     private func glyph(_ on: Bool) -> some View {
         Image(systemName: on ? "bell.fill" : "bell")
@@ -69,14 +84,18 @@ struct ReminderPill: View {
     /// the reach of the board's environment.
     let now: Date
     private let reminders = Reminders.shared
+    #if os(iOS)
+    @State private var explaining = false
+    #endif
 
     var body: some View {
         if reminders.shows(event, now: now) {
-            let on = reminders.isReminding(event)
+            let on = ReminderBell.lit(event)
             Button {
-                reminders.ring(event)
                 #if os(iOS)
-                if !on { PushRegistration.shared.ask() }
+                explaining = PushRegistration.shared.tapped(event)
+                #else
+                reminders.ring(event)
                 #endif
             } label: {
                 PillLabel(on: on)
@@ -84,9 +103,24 @@ struct ReminderPill: View {
             .buttonStyle(QuietButtonStyle())
             .accessibilityIdentifier("reminder.pill")
             .accessibilityValue(Text(UsageChoiceSection.state(on)))
+            #if os(iOS)
+            .notificationsOff(isPresented: $explaining)
+            #endif
         }
     }
 }
+
+#if os(iOS)
+extension View {
+    /// Notifications refused, and iOS asks no more: the way to its settings.
+    func notificationsOff(isPresented: Binding<Bool>) -> some View {
+        alert("settings.remindersDenied", isPresented: isPresented) {
+            Button("settings.openSystemSettings") { PushRegistration.openSettings() }
+            Button("reminder.cancel", role: .cancel) {}
+        }
+    }
+}
+#endif
 
 private struct PillLabel: View {
     let on: Bool

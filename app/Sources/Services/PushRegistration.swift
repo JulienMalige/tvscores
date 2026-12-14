@@ -9,8 +9,10 @@ import UserNotifications
 /// What the proxy is told is `ReminderSync`'s.
 ///
 /// Leave is asked when it means something: the first time a team is
-/// starred, when My Teams opens with teams in it, when a bell is rung on,
-/// or when Settings' switch is turned on; never at a bare launch.
+/// starred, when My Teams opens with teams in it, at each tap on a bell
+/// before it is given (`Reminders.Leave`: no bell is lit until then, and
+/// once iOS may ask no more a tap shows the way to its settings), or when
+/// Settings' switch is turned on; never at a bare launch.
 ///
 /// Nothing is asked or registered from the simulator or a launch that
 /// sets its own choices (the flows, CI's pictures).
@@ -38,13 +40,43 @@ final class PushRegistration {
         Task { await refreshAuthorization() }
     }
 
+    /// What the bells show and do.
+    var leave: Reminders.Leave {
+        if allowed || Reminders.asIfListening { return .given }
+        return authorization == .notDetermined ? .unasked : .refused
+    }
+
     /// A moment that calls for reminders: leave is asked once, if not given yet.
     func ask() {
-        guard ReminderSync.shared.reachesProxy, Reminders.shared.enabled, authorization == .notDetermined else { return }
-        Task {
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            await refreshAuthorization()
+        Task { _ = await request() }
+    }
+
+    /// Leave asked, if iOS may still ask: whether it is given.
+    func request() async -> Bool {
+        guard ReminderSync.shared.reachesProxy, Reminders.shared.enabled, authorization == .notDetermined else { return allowed }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        await refreshAuthorization()
+        return allowed
+    }
+
+    /// A game's bell or its page's pill tapped (`Reminders.tap`): whether
+    /// the way to iOS's settings is to be shown.
+    func tapped(_ event: Event) -> Bool {
+        let reminders = Reminders.shared
+        switch Reminders.tap(leave) {
+        case .turn:
+            reminders.ring(event)
+        case .ask:
+            Task { if await request(), !reminders.isReminding(event) { reminders.ring(event) } }
+        case .explain:
+            return true
         }
+        return false
+    }
+
+    /// iOS's settings for the app's notifications.
+    static func openSettings() {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
     }
 
     /// The viewer may have changed it in the system's settings while away.

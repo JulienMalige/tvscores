@@ -26,9 +26,7 @@ struct RemindersChoiceSection: View {
             }
             if reminders.enabled, registration.authorization == .denied {
                 Section {
-                    Button("settings.openSystemSettings") {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
-                    }
+                    Button("settings.openSystemSettings") { PushRegistration.openSettings() }
                     .accessibilityIdentifier("settings.remindersOpenSystem")
                 } footer: {
                     Text("settings.remindersDenied")
