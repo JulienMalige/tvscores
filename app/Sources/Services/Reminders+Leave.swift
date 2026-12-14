@@ -6,6 +6,9 @@ import Foundation
 /// going on the setting, enabling notifications"). A lit bell is a reminder
 /// that will come, so none is lit before leave is given; a tap then asks
 /// for it, and once iOS may ask no more, shows the way to its settings.
+/// While another phone of the viewer's takes reminders, its bells are
+/// this device's as on the television: lit when that phone's reminder
+/// goes, and a tap sets it there (code review, 2026-12-14).
 extension Reminders {
     enum Leave {
         /// Notifications allowed, or, for CI's pictures, as if they were.
@@ -26,13 +29,13 @@ extension Reminders {
         case explain
     }
 
-    static func lit(reminding: Bool, leave: Leave) -> Bool { reminding && leave == .given }
+    /// `elsewhere`: another phone of the viewer's takes reminders.
+    static func lit(reminding: Bool, leave: Leave, elsewhere: Bool) -> Bool {
+        reminding && (leave == .given || elsewhere)
+    }
 
-    static func tap(_ leave: Leave) -> Tap {
-        switch leave {
-        case .given: .turn
-        case .unasked: .ask
-        case .refused: .explain
-        }
+    static func tap(_ leave: Leave, elsewhere: Bool) -> Tap {
+        if leave == .given || elsewhere { return .turn }
+        return leave == .unasked ? .ask : .explain
     }
 }

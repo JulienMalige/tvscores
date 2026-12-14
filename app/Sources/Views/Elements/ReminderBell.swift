@@ -26,7 +26,7 @@ struct ReminderBell: View {
             let on = Self.lit(event)
             #if os(iOS)
             Button {
-                explaining = PushRegistration.shared.tapped(event)
+                Task { explaining = await PushRegistration.shared.tapped(event, lit: on) }
             } label: {
                 glyph(on)
             }
@@ -50,7 +50,8 @@ struct ReminderBell: View {
     /// Whether the game's bell is lit: its reminder will come.
     static func lit(_ event: Event) -> Bool {
         #if os(iOS)
-        return Reminders.lit(reminding: Reminders.shared.isReminding(event), leave: PushRegistration.shared.leave)
+        let registration = PushRegistration.shared
+        return Reminders.lit(reminding: Reminders.shared.isReminding(event), leave: registration.leave, elsewhere: registration.elsewhere)
         #else
         return Reminders.shared.isReminding(event)
         #endif
@@ -93,7 +94,7 @@ struct ReminderPill: View {
             let on = ReminderBell.lit(event)
             Button {
                 #if os(iOS)
-                explaining = PushRegistration.shared.tapped(event)
+                Task { explaining = await PushRegistration.shared.tapped(event, lit: on) }
                 #else
                 reminders.ring(event)
                 #endif
@@ -116,7 +117,7 @@ extension View {
     func notificationsOff(isPresented: Binding<Bool>) -> some View {
         alert("settings.remindersDenied", isPresented: isPresented) {
             Button("settings.openSystemSettings") { PushRegistration.openSettings() }
-            Button("reminder.cancel", role: .cancel) {}
+            Button("reminder.cancel", role: .cancel) { PushRegistration.shared.awaitingLeave = nil }
         }
     }
 }

@@ -153,6 +153,15 @@ final class Reminders {
     /// Whether this phone's entry is in iCloud.
     func hasPhone(_ id: String) -> Bool { phones[Self.phonePrefix + id] != nil }
 
+    /// Whether another phone of the viewer's takes reminders: a bell rung
+    /// here reaches it through iCloud, whatever this device's own leave.
+    func othersListen(besides id: String?) -> Bool { Self.othersListen(phones.keys, besides: id) }
+
+    /// The same, from the iCloud keys of the phones' entries.
+    static func othersListen(_ entries: some Sequence<String>, besides id: String?) -> Bool {
+        entries.contains { $0 != phonePrefix + (id ?? "") }
+    }
+
     /// A phone the proxy says Apple called gone: the app has left it.
     func letGo(phoneWith token: String) {
         for (entry, phone) in phones where phone.token == token {

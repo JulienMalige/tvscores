@@ -35,8 +35,9 @@ TV Scores. The screenshots stay on his device; this note records what to copy.
 - A bell right after the kickoff time of a game to come (2026-12-13, the
   kickoff reminders): lit (filled, white) when its reminder goes, hollow and
   dim on a phone for any other game, and for every game until the viewer
-  allows notifications (Julien, 2026-12-14: a tap then asks for them, or,
-  once iOS asks no more, offers Settings), and drawn outside the row's layout so
+  allows notifications there or another of their phones takes reminders
+  (Julien, 2026-12-14: a tap then asks for them, or, once iOS asks no more,
+  offers Settings), and drawn outside the row's layout so
   the time stays centred between the two sides. On a phone's game row, whose
   middle is no wider than "10:20 PM", it sits under the time and the
   channel instead: beside the time it covered the sides' records (CI's

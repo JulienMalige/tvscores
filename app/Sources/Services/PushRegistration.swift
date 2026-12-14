@@ -26,6 +26,14 @@ final class PushRegistration {
     /// This device's push token, once Apple has given it.
     private(set) var token: String?
     @ObservationIgnored private var started = false
+    /// The game whose bell was tapped while notifications were refused:
+    /// rung once the viewer, sent to Settings, allows them and comes back.
+    @ObservationIgnored var awaitingLeave: Event?
+
+    /// This device's name for its entry in the viewer's iCloud
+    /// (`Reminders.listen`): its own id for the app, which a backup does not
+    /// carry to another phone.
+    static var entry: String? { UIDevice.current.identifierForVendor?.uuidString }
 
     var allowed: Bool { [.authorized, .provisional, .ephemeral].contains(authorization) }
 
@@ -46,6 +54,9 @@ final class PushRegistration {
         return authorization == .notDetermined ? .unasked : .refused
     }
 
+    /// Whether another phone of the viewer's takes reminders.
+    var elsewhere: Bool { Reminders.shared.othersListen(besides: Self.entry) }
+
     /// A moment that calls for reminders: leave is asked once, if not given yet.
     func ask() {
         Task { _ = await request() }
@@ -59,16 +70,22 @@ final class PushRegistration {
         return allowed
     }
 
-    /// A game's bell or its page's pill tapped (`Reminders.tap`): whether
-    /// the way to iOS's settings is to be shown.
-    func tapped(_ event: Event) -> Bool {
+    /// A game's bell or its page's pill tapped, lit or not as the viewer
+    /// saw it (`Reminders.tap`): whether the way to iOS's settings is to be
+    /// shown. What iOS allows is read again first: on an iPad, Settings
+    /// open beside the app may have changed it without the app hearing.
+    func tapped(_ event: Event, lit: Bool) async -> Bool {
+        await refreshAuthorization()
         let reminders = Reminders.shared
-        switch Reminders.tap(leave) {
+        switch Reminders.tap(leave, elsewhere: elsewhere) {
         case .turn:
-            reminders.ring(event)
+            // To what the viewer asked for, even if what they saw was out of date.
+            if reminders.isReminding(event) == lit { reminders.ring(event) }
+            if !lit { ask() }
         case .ask:
-            Task { if await request(), !reminders.isReminding(event) { reminders.ring(event) } }
+            if await request(), !reminders.isReminding(event) { reminders.ring(event) }
         case .explain:
+            awaitingLeave = event
             return true
         }
         return false
@@ -85,6 +102,11 @@ final class PushRegistration {
     func refreshAuthorization() async {
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         if status != authorization { authorization = status }
+        if allowed, let event = awaitingLeave {
+            awaitingLeave = nil
+            let reminders = Reminders.shared
+            if Reminders.isAhead(event), !reminders.isReminding(event) { reminders.ring(event) }
+        }
         if token == nil, ReminderSync.shared.reachesProxy { UIApplication.shared.registerForRemoteNotifications() }
     }
 

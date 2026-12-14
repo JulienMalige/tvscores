@@ -143,7 +143,7 @@ final class ReminderSync {
     /// whether the proxy has it.
     private func sendMine() async -> (String?, Bool) {
         guard let token = PushRegistration.shared.token,
-              let entry = UIDevice.current.identifierForVendor?.uuidString else { return (nil, true) }
+              let entry = PushRegistration.entry else { return (nil, true) }
         let reminders = Reminders.shared
         guard reminders.enabled, PushRegistration.shared.allowed else {
             reminders.listen(nil, as: entry)

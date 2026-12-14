@@ -113,13 +113,27 @@ struct RemindersTests {
 
     @Test("a phone lights a bell only with leave to notify; a tap turns it over then, asks before, and shows the way to Settings once iOS asks no more")
     func leave() {
-        #expect(Reminders.lit(reminding: true, leave: .given))
-        #expect(!Reminders.lit(reminding: false, leave: .given))
-        #expect(!Reminders.lit(reminding: true, leave: .unasked), "no reminder can come yet")
-        #expect(!Reminders.lit(reminding: true, leave: .refused))
-        #expect(Reminders.tap(.given) == .turn)
-        #expect(Reminders.tap(.unasked) == .ask, "at each tap, while iOS may still ask")
-        #expect(Reminders.tap(.refused) == .explain)
+        #expect(Reminders.lit(reminding: true, leave: .given, elsewhere: false))
+        #expect(!Reminders.lit(reminding: false, leave: .given, elsewhere: false))
+        #expect(!Reminders.lit(reminding: true, leave: .unasked, elsewhere: false), "no reminder can come yet")
+        #expect(!Reminders.lit(reminding: true, leave: .refused, elsewhere: false))
+        #expect(Reminders.tap(.given, elsewhere: false) == .turn)
+        #expect(Reminders.tap(.unasked, elsewhere: false) == .ask, "at each tap, while iOS may still ask")
+        #expect(Reminders.tap(.refused, elsewhere: false) == .explain)
+    }
+
+    @Test("while another phone of the viewer's takes reminders, a phone without leave lights and sets its bells as the television does")
+    func anotherPhone() {
+        #expect(Reminders.lit(reminding: true, leave: .refused, elsewhere: true))
+        #expect(Reminders.lit(reminding: true, leave: .unasked, elsewhere: true))
+        #expect(!Reminders.lit(reminding: false, leave: .refused, elsewhere: true))
+        #expect(Reminders.tap(.refused, elsewhere: true) == .turn, "set for that phone, no word about Settings")
+        #expect(Reminders.tap(.unasked, elsewhere: true) == .turn)
+        // Its own entry is not another phone; nor is none at all.
+        #expect(Reminders.othersListen(["remind.device.A", "remind.device.B"], besides: "A"))
+        #expect(!Reminders.othersListen(["remind.device.A"], besides: "A"))
+        #expect(!Reminders.othersListen([String](), besides: "A"))
+        #expect(Reminders.othersListen(["remind.device.A"], besides: nil))
     }
 
     @Test("a reset launch forgets the bells and turns the switch back on")
